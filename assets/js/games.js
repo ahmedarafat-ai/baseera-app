@@ -4,6 +4,7 @@ import { state, addPoints, touchStreak, save } from './store.js';
 import { getSurah, getIndex, SHORT_SURAHS, bare, posToGlobal } from './quran.js';
 import { go } from './router.js';
 import { esc, icon, ar, toast, h, buzz, sheet } from './ui.js';
+import { t } from './gender.js';
 
 const ROOT = new URL('../../', import.meta.url);
 let quizData = null;
@@ -202,9 +203,9 @@ export async function renderQuiz(el, params) {
 
     const pct = Math.round((correct / questions.length) * 100);
     const msg = pct === 100 ? 'ما شاء الله! نتيجة كاملة 🎉'
-      : pct >= 70 ? 'أداء ممتاز، واصل 🌿'
-      : pct >= 40 ? 'بداية جيدة، كرّر التحدي 💪'
-      : 'لا بأس، التعلم يحتاج صبراً — جرّب مرة أخرى';
+      : pct >= 70 ? `${t('أداء ممتاز، واصل', 'أداء ممتاز، واصلي')} 🌿`
+      : pct >= 40 ? `${t('بداية جيدة، كرّر', 'بداية جيدة، كرّري')} التحدي 💪`
+      : `لا بأس، التعلم يحتاج صبراً — ${t('جرّب', 'جرّبي')} مرة أخرى`;
 
     body.innerHTML = `
       <div class="card pad center">
@@ -252,7 +253,7 @@ export async function renderOrder(el) {
         </div>
         <button class="btn btn-ghost btn-sm" data-reset>إعادة</button>
       </div>
-      <p class="small muted" style="margin:12px 0">اضغط الآيات بالترتيب الصحيح كما في المصحف.</p>
+      <p class="small muted" style="margin:12px 0">${t('اضغط', 'اضغطي')} الآيات بالترتيب الصحيح كما في المصحف.</p>
       <div data-slots style="margin-bottom:16px"></div>
       <div class="order-pool" data-pool></div>
       <div data-foot class="row" style="gap:8px;margin-top:16px"></div>
@@ -350,7 +351,7 @@ export async function renderComplete(el) {
         <span class="pill brand">الآية ${ar(current.n)}</span>
         <p style="font-family:var(--font-quran);font-size:24px;line-height:2;margin-top:10px;text-align:center">${esc(current.t)}</p>
       </div>
-      <p class="small muted" style="margin:16px 0 8px">ما الآية التالية؟</p>
+      <p class="small muted" style="margin:16px 0 8px">${t('اختر', 'اختاري')} الآية التالية:</p>
       <div data-opts></div>
     </div>`;
 
@@ -406,7 +407,7 @@ export async function renderTafsir(el) {
         <span class="pill gold">التفسير الميسر</span>
         <p style="margin-top:10px;line-height:1.9;font-size:14px">${esc(target.f)}</p>
       </div>
-      <p class="small muted" style="margin:16px 0 8px">اختر الآية المطابقة:</p>
+      <p class="small muted" style="margin:16px 0 8px">${t('اختر', 'اختاري')} الآية المطابقة:</p>
       <div data-opts></div>
     </div>`;
 

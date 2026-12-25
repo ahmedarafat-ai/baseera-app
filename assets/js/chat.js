@@ -5,6 +5,7 @@ import { getSurah, searchQuran, normQuery, bare } from './quran.js';
 import { searchAdhkar } from './adhkar.js';
 import { esc, icon, richText, copy, toast, h, sheet } from './ui.js';
 import { go } from './router.js';
+import { t, G } from './gender.js';
 
 const ROOT = new URL('../../', import.meta.url);
 const CHAT_KEY = 'baseera.chat.v1';
@@ -142,9 +143,9 @@ function answerToHTML(ans) {
   if (ans.kind === 'remote') {
     return richText(ans.text);
   }
-  return `<div>لم أجد إجابة مباشرة. جرّب كلمة أوضح، مثل:</div>
+  return `<div>لم أجد إجابة مباشرة. ${t('جرّب', 'جرّبي')} كلمة أوضح، مثل:</div>
     <div style="margin-top:6px">• الصبر • الرزق • القلق • التوبة • بر الوالدين • العلم • الشفاء</div>
-    <div style="margin-top:8px" class="small muted">أو اسأل عن كلمة داخل المصحف مثل «الوسواس» أو «المتقين».</div>`;
+    <div style="margin-top:8px" class="small muted">أو ${t('اسأل', 'اسألي')} عن كلمة داخل المصحف مثل «الوسواس» أو «المتقين».</div>`;
 }
 
 export async function renderChat(el) {
@@ -167,7 +168,7 @@ export async function renderChat(el) {
       <div class="chat-scroll" data-scroll></div>
       <div class="suggests" data-suggests></div>
       <div class="chat-input">
-        <textarea rows="1" data-input placeholder="اكتب ما تشعر به أو ما تبحث عنه…" aria-label="رسالتك"></textarea>
+        <textarea rows="1" data-input placeholder="${t('اكتب', 'اكتبي')} ما تشعر به أو ما تبحث عنه…" aria-label="رسالتك"></textarea>
         <button class="send-btn" data-send aria-label="إرسال">${icon('chevron-left')}</button>
       </div>
     </div>`;
@@ -201,7 +202,7 @@ export async function renderChat(el) {
   }
 
   if (!history.length) {
-    bubble('bot', `<div>السلام عليكم ورحمة الله 🌿</div><div style="margin-top:4px">أنا مساعدك في <b>بصيرة</b>. اكتب ما تشعر به أو الموضوع الذي تبحث عنه، وسأرشدك إلى الآيات والتفسير المناسب — كل هذا يعمل على جهازك بدون إنترنت.</div>`);
+    bubble('bot', `<div>السلام عليكم ورحمة الله 🌿</div><div style="margin-top:4px">أنا مساعدك في <b>بصيرة</b>. ${t('اكتب', 'اكتبي')} ما تشعر به أو الموضوع الذي تبحث عنه، وسأرشدك إلى الآيات والتفسير المناسب — كل هذا يعمل على جهازك بدون إنترنت.</div>`);
   } else {
     history.forEach((m) => {
       if (m.role === 'user') bubble('user', m.text);

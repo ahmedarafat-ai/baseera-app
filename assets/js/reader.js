@@ -1,9 +1,10 @@
 /* reader.js — فهرس السور وقارئ المصحف والبحث */
 
 import { state, setLastRead, toggleBookmark, isBookmarked, setSetting, addPoints, touchStreak } from './store.js';
-import { getIndex, getSurah, searchQuran, audioUrl, getReciters, reciterName } from './quran.js';
+import { getIndex, getSurah, searchQuran, audioUrl, audioUrlSync, altAudioUrl, getReciters, reciterName, preloadAudioMeta } from './quran.js';
 import { go } from './router.js';
 import { esc, icon, ar, toast, copy, h, sheet, buzz } from './ui.js';
+import { t } from './gender.js';
 
 const audio = () => document.getElementById('audio');
 
@@ -175,11 +176,22 @@ export async function renderReader(el, surahNum, targetAyah) {
     });
   }
 
-  async function playAyah(n) {
-    const url = await audioUrl(state.settings.reciter, surahNum, n);
+  function playAyah(n) {
+    // بناء الرابط متزامناً حتى يبقى داخل نقرة المستخدم (سياسة التشغيل التلقائي)
+    const url = audioUrlSync(state.settings.reciter, surahNum, n);
     const a = audio();
+    a.onerror = () => {
+      const alt = altAudioUrl(state.settings.reciter, surahNum, n);
+      if (alt && a.src !== alt) {
+        a.src = alt;
+        a.play().catch(() => toast('تعذر تشغيل التلاوة'));
+      } else {
+        toast('تعذر تشغيل التلاوة — جرّب قارئاً آخر');
+      }
+    };
     a.src = url;
-    a.play().catch(() => toast('تعذر تشغيل التلاوة — تحقق من الاتصال'));
+    const p = a.play();
+    if (p && p.catch) p.catch(() => toast('تعذر تشغيل التلاوة — اضغط مرة أخرى'));
     playing = true;
     playQueue = [];
     toast(`تلاوة: ${reciterName(state.settings.reciter)} — الآية ${ar(n)}`);
@@ -194,14 +206,16 @@ export async function renderReader(el, surahNum, targetAyah) {
     playNext();
   }
 
-  async function playNext() {
+  function playNext() {
     if (!playQueue.length) return;
     const n = playQueue.shift();
-    const url = await audioUrl(state.settings.reciter, surahNum, n);
+    const url = audioUrlSync(state.settings.reciter, surahNum, n);
     const a = audio();
-    a.src = url;
     a.onended = () => { if (playQueue.length) playNext(); };
-    a.play().catch(() => toast('تعذر تشغيل التلاوة'));
+    a.onerror = () => { if (playQueue.length) playNext(); };
+    a.src = url;
+    const p = a.play();
+    if (p && p.catch) p.catch(() => toast('تعذر تشغيل التلاوة'));
     const node = document.getElementById(`ayah-${n}`);
     if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setLastRead(surahNum, n);
@@ -325,13 +339,13 @@ export async function renderBookmarks(el) {
     <div class="wrap fade-in">
       <div class="page-head">
         <h1 class="page-title">المحفوظات</h1>
-        <p class="page-sub">${list.length ? `${ar(list.length)} آية محفوظة` : 'لم تحفظ آيات بعد'}</p>
+        <p class="page-sub">${list.length ? `${ar(list.length)} آية محفوظة` : `${t('لم تحفظ', 'لم تحفظي')} آيات بعد`}</p>
       </div>
       <div data-list style="margin-top:8px"></div>
     </div>`;
   const box = el.querySelector('[data-list]');
   if (!list.length) {
-    box.innerHTML = `<div class="empty">${icon('bookmark', 'icon')}<p>اضغط أيقونة الحفظ بجانب أي آية لتظهر هنا</p></div>`;
+    box.innerHTML = `<div class="empty">${icon('bookmark', 'icon')}<p>${t('اضغط', 'اضغطي')} أيقونة الحفظ بجانب أي آية لتظهر هنا</p></div>`;
     return;
   }
   const cards = [];

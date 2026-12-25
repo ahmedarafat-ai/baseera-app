@@ -1,6 +1,7 @@
 /* settings.js — الصلاة والقبلة والسبحة والإعدادات وصفحة المزيد */
 
 import { state, setSetting, save, resetAll, addPoints, touchStreak } from './store.js';
+import { t } from './gender.js';
 import { CITIES, METHODS, PRAYERS, cityById, methodById, prayerTimes, nextPrayer, hijriDate, weekdayAr, qiblaBearing, distanceToKaaba } from './prayer.js';
 import { getReciters } from './quran.js';
 import { go, refresh } from './router.js';
@@ -521,7 +522,7 @@ export function renderTasbih(el) {
               <span class="small muted">من ${t.target}</span>
             </span>
           </button>
-          <p class="small muted">اضغط الدائرة للتسبيح</p>
+          <p class="small muted">${t('اضغط', 'اضغطي')} الدائرة للتسبيح</p>
         </div>
 
         <div class="row wrap-gap" style="gap:6px;justify-content:center;margin-top:22px">
@@ -631,6 +632,15 @@ export async function renderSettings(el) {
         </div>
 
         <div class="setting-row">
+          <span class="sr-ic">${icon('chat', 'icon icon-sm')}</span>
+          <div class="sr-body"><div class="sr-title">صيغة الخطاب</div><div class="sr-sub">تُستخدم في الترحيب والتنبيهات</div></div>
+          <div class="row" style="gap:4px">
+            <button class="chip ${state.gender === 'm' ? 'on' : ''}" data-g="m">ذكر</button>
+            <button class="chip ${state.gender === 'f' ? 'on' : ''}" data-g="f">أنثى</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
           <span class="sr-ic">${icon('book', 'icon icon-sm')}</span>
           <div class="sr-body"><div class="sr-title">حجم خط الآيات</div></div>
           <input type="range" min="20" max="40" value="${s.quranSize}" data-size style="max-width:130px">
@@ -679,6 +689,13 @@ export async function renderSettings(el) {
           <button class="btn btn-ghost btn-sm" data-offline>تحميل</button>
         </div>
 
+        <div class="setting-row" data-about style="cursor:pointer">
+          <span class="sr-ic">${icon('info', 'icon icon-sm')}</span>
+          <div class="sr-body"><div class="sr-title">عن التطبيق</div>
+          <div class="sr-sub">بصيرة ٢.٠ — تصميم وتطوير: أحمد عرفات ممدوح</div></div>
+          ${icon('chevron-left', 'icon icon-sm')}
+        </div>
+
         <div class="setting-row">
           <span class="sr-ic">${icon('trash', 'icon icon-sm')}</span>
           <div class="sr-body"><div class="sr-title">تصفير كل البيانات</div><div class="sr-sub">النقاط والمحفوظات والإعدادات</div></div>
@@ -695,10 +712,16 @@ export async function renderSettings(el) {
     el.querySelectorAll('[data-theme]').forEach((x) => x.classList.toggle('on', x === b));
   }));
   el.querySelector('[data-name]').addEventListener('change', (e) => {
-    state.name = e.target.value.trim();
+    state.name = e.target.value.trim().slice(0, 40);
     save();
     toast('تم الحفظ');
   });
+  el.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
+    state.gender = state.gender === b.dataset.g ? '' : b.dataset.g;
+    save();
+    el.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x.dataset.g === state.gender));
+    toast(state.gender ? 'تم الحفظ' : 'بدون صيغة محددة');
+  }));
   el.querySelector('[data-size]').addEventListener('input', (e) => {
     setSetting('quranSize', Number(e.target.value));
     document.documentElement.style.setProperty('--quran-size', e.target.value + 'px');
@@ -722,6 +745,7 @@ export async function renderSettings(el) {
     setSetting('salawatEvery', Number(b.dataset.every));
     el.querySelectorAll('[data-every]').forEach((x) => x.classList.toggle('on', x === b));
   }));
+  el.querySelector('[data-about]').addEventListener('click', () => go('#/about'));
   el.querySelector('[data-offline]').addEventListener('click', downloadAll);
   el.querySelector('[data-reset]').addEventListener('click', () => {
     const body = h(`<div class="col" style="gap:14px">
@@ -770,23 +794,33 @@ export function renderAbout(el) {
     <div class="wrap fade-in">
       <div class="reader-bar">
         <button class="icon-btn" data-back>${icon('chevron-right')}</button>
-        <div class="grow"><span class="strong">عن بصيرة</span></div>
+        <div class="grow"><span class="strong">عن التطبيق</span></div>
       </div>
-      <div class="card pad" style="margin-top:14px">
-        <div class="row" style="gap:12px">
-          <span class="brand-mark" style="width:46px;height:46px;border-radius:14px">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#e6c988" stroke-width="1.6"><path d="M3 12c3-4 6-6 9-6s6 2 9 6c-3 4-6 6-9 6s-6-2-9-6z"/><circle cx="12" cy="12" r="2.4" fill="#e6c988" stroke="none"/></svg>
-          </span>
-          <div class="col" style="gap:0">
-            <span class="strong">بصيرة — الإصدار ٢.٠</span>
-            <span class="small muted">تطبيق ويب يعمل بدون إنترنت</span>
-          </div>
-        </div>
-        <p class="small" style="margin-top:14px;line-height:1.9">
-          بصيرة تطبيق لتدبّر القرآن: مصحف كامل بالرسم العثماني والتفسير الميسر، تلاوات آية بآية،
-          أذكار ومواقيت صلاة وقبلة وسبحة، ألعاب معرفية، واستوديو لصناعة مقاطع قصيرة من الآيات.
-          يعمل من المتصفح ويُثبّت على الشاشة الرئيسية، ويحفظ تقدّمك على جهازك فقط.
+
+      <div class="card pad" style="margin-top:14px;text-align:center">
+        <span class="brand-mark" style="width:64px;height:64px;border-radius:20px;margin:4px auto 12px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e6c988" stroke-width="1.6"><path d="M3 12c3-4 6-6 9-6s6 2 9 6c-3 4-6 6-9 6s-6-2-9-6z"/><circle cx="12" cy="12" r="2.4" fill="#e6c988" stroke="none"/></svg>
+        </span>
+        <h2 style="font-size:20px;font-weight:800">بصيرة</h2>
+        <p class="small muted">الإصدار ٢.٠</p>
+        <p class="small" style="margin-top:12px;line-height:1.9">
+          تطبيق لتدبّر القرآن: مصحف كامل بالرسم العثماني والتفسير الميسر، تلاوات آية بآية،
+          استوديو لصناعة مقاطع قصيرة، أذكار ومواقيت صلاة وقبلة وسبحة، وألعاب معرفية.
+          يعمل من المتصفح ويُثبَّت على الشاشة الرئيسية، ويحفظ تقدّمك على جهازك فقط.
         </p>
+      </div>
+
+      <div class="card pad" style="margin-top:12px">
+        <p class="small muted" style="margin-bottom:6px">تصميم وتطوير</p>
+        <p class="strong" style="font-size:16px">أحمد عرفات ممدوح</p>
+        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+          <a class="btn btn-ghost btn-sm" href="https://github.com/ahmedarafat-ai" target="_blank" rel="noopener">
+            ${icon('share', 'icon icon-sm')} GitHub
+          </a>
+          <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/ahmed-arafat-mamdouh" target="_blank" rel="noopener">
+            ${icon('star', 'icon icon-sm')} LinkedIn
+          </a>
+        </div>
       </div>
 
       <div class="card pad" style="margin-top:12px">
@@ -794,6 +828,7 @@ export function renderAbout(el) {
         <ul class="small" style="line-height:2;color:var(--text-2)">
           <li>نص المصحف والتفسير الميسر: alquran.cloud</li>
           <li>التلاوات آية بآية: everyayah.com</li>
+          <li>تسجيلات الأذان: archive.org</li>
           <li>الخطوط: Amiri و Cairo (رخصة مفتوحة)</li>
           <li>ترميز الفيديو: mp4-muxer (MIT)</li>
         </ul>
@@ -806,7 +841,7 @@ export function renderAbout(el) {
           الأذكار مأخوذة من السنة، ويُنصح بمراجعة تخريج الأحاديث في مصادرها.
         </p>
       </div>
-      <p class="tiny muted center" style="margin:20px 0">تصميم وتطوير: م. أحمد عرفات</p>
+      <p class="tiny muted center" style="margin:20px 0">© ٢٠٢٦ — جميع الحقوق محفوظة</p>
     </div>`;
   el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
 }

@@ -3,13 +3,14 @@
 import { state, save, setSetting, subscribe, touchStreak, todayKey, addPoints } from './store.js';
 import { route, setRenderer, go, refresh } from './router.js';
 import { esc, icon, ar, toast, h, sheet, fmtTime, fmtDuration, download } from './ui.js';
-import { getIndex, getSurah, audioUrl, reciterName, posToGlobal } from './quran.js';
+import { getIndex, getSurah, audioUrl, audioUrlSync, preloadAudioMeta, reciterName, posToGlobal } from './quran.js';
 import { cityById, methodById, nextPrayer, hijriDate, weekdayAr, PRAYERS } from './prayer.js';
 import * as reader from './reader.js';
 import * as games from './games.js';
 import * as adhkar from './adhkar.js';
 import * as settingsScreens from './settings.js';
 import { renderChat } from './chat.js';
+import { G, isFemale, t as gt } from './gender.js';
 
 /* ====================== المظهر ====================== */
 function applyTheme() {
@@ -68,7 +69,7 @@ async function renderHome(el) {
         <div class="hero-top">
           <div>
             <div class="hero-salam">${greet}${state.name ? '،' : ''}</div>
-            <div class="hero-name">${state.name ? esc(state.name) : 'أهلاً بك في بصيرة'}</div>
+            <div class="hero-name">${state.name ? G.welcomeName(esc(state.name)) : G.welcome()}</div>
             <div class="hero-date">${esc(weekdayAr(now))} • ${esc(hijriDate(now))}</div>
           </div>
           <button class="hero-badge" data-prayer style="border:0">
@@ -187,7 +188,8 @@ async function renderHome(el) {
       </section>
 
       <div id="install-slot" style="margin-top:18px"></div>
-      <p class="tiny muted center" style="margin:22px 0 8px">بصيرة • يعمل بدون إنترنت • بياناتك على جهازك</p>
+      <p class="tiny muted center" style="margin:22px 0 4px">بصيرة • يعمل بدون إنترنت • بياناتك على جهازك</p>
+      <p class="tiny center" style="margin:0 0 10px">تصميم وتطوير: <a href="https://github.com/ahmedarafat-ai" target="_blank" rel="noopener" style="font-weight:700">أحمد عرفات ممدوح</a></p>
     </div>`;
 
   el.querySelectorAll('[data-to]').forEach((b) => b.addEventListener('click', () => go(b.dataset.to)));
@@ -221,6 +223,61 @@ async function renderHome(el) {
   }
 
   renderInstallSlot(el.querySelector('#install-slot'));
+}
+
+/* ====================== شاشة الترحيب ====================== */
+function showOnboarding() {
+  let gender = state.gender || '';
+  const back = h(`<div class="sheet-backdrop open" id="onboarding" style="align-items:center;z-index:200">
+    <div class="sheet" style="max-width:430px;border-radius:26px">
+      <div class="center" style="padding:6px 0 4px">
+        <span class="brand-mark" style="width:62px;height:62px;border-radius:20px;margin:0 auto 12px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e6c988" stroke-width="1.6"><path d="M3 12c3-4 6-6 9-6s6 2 9 6c-3 4-6 6-9 6s-6-2-9-6z"/><circle cx="12" cy="12" r="2.4" fill="#e6c988" stroke="none"/></svg>
+        </span>
+        <h2 style="font-size:22px;font-weight:800">أهلاً بك في بصيرة</h2>
+        <p class="small muted" style="margin-top:4px">رفيقك في تدبّر القرآن — يعمل بدون إنترنت</p>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label>ما اسمك؟ (اختياري)</label>
+        <input class="input" data-name value="${esc(state.name || '')}" placeholder="مثال: أحمد" autocomplete="given-name">
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <label>لتخاطبك بصيغة مناسبة</label>
+        <div class="row" style="gap:8px">
+          <button class="chip ${gender === 'm' ? 'on' : ''}" data-g="m" style="flex:1;justify-content:center">ذكر</button>
+          <button class="chip ${gender === 'f' ? 'on' : ''}" data-g="f" style="flex:1;justify-content:center">أنثى</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" style="margin-top:18px" data-start>ابدأ</button>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-skip>تخطّى الآن</button>
+      <p class="tiny muted center" style="margin-top:12px">اسمك يبقى على جهازك فقط — لا حساب ولا سيرفر.</p>
+    </div></div>`);
+  document.body.appendChild(back);
+
+  const close = () => { back.remove(); };
+  back.querySelectorAll('[data-g]').forEach((b) => {
+    b.addEventListener('click', () => {
+      gender = b.dataset.g;
+      back.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b));
+    });
+  });
+  back.querySelector('[data-start]').addEventListener('click', () => {
+    state.name = back.querySelector('[data-name]').value.trim().slice(0, 40);
+    state.gender = gender;
+    state.onboarded = true;
+    save();
+    close();
+    refresh();
+  });
+  back.querySelector('[data-skip]').addEventListener('click', () => {
+    state.onboarded = true;
+    save();
+    close();
+    refresh();
+  });
 }
 
 /* ====================== التثبيت ====================== */
@@ -483,9 +540,22 @@ function registerSW() {
   navigator.serviceWorker.register(swUrl).catch((e) => console.warn('تعذر تسجيل عامل الخدمة', e));
 }
 
+function unlockAudio() {
+  const a = document.getElementById('audio');
+  if (!a || a.dataset.unlocked) return;
+  a.dataset.unlocked = '1';
+  try {
+    a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
+    const p = a.play();
+    if (p && p.then) p.then(() => { a.pause(); a.removeAttribute('src'); }).catch(() => {});
+  } catch { /* تجاهل */ }
+}
+
 function init() {
   applyTheme();
   initChrome();
+  document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  preloadAudioMeta().catch(() => {});
   setRenderer(render);
   window.addEventListener('hashchange', render);
   subscribe(() => { /* الحالة تُقرأ عند الرسم */ });
@@ -494,10 +564,9 @@ function init() {
   setInterval(tickNotifications, 30000);
   setTimeout(tickNotifications, 3000);
 
-  // أول تشغيل: تعريف سريع
+  // أول تشغيل: شاشة ترحيب
   if (!state.onboarded) {
-    state.onboarded = true;
-    save();
+    setTimeout(showOnboarding, 400);
   }
 }
 

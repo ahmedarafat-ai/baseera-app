@@ -150,6 +150,45 @@ export async function getReciters() {
 }
 
 const reciterMap = new Map();
+let recitersData = null;
+let indexReady = false;
+
+/** تحميل مسبق للفهرس والقرّاء حتى يصبح بناء رابط الصوت متزامناً */
+export async function preloadAudioMeta() {
+  const [idx, data] = await Promise.all([getIndex(), getReciters()]);
+  indexReady = true;
+  recitersData = data;
+  return idx;
+}
+
+/** رابط صوت آية واحد — متزامن إن كان التحميل المسبق قد تم */
+export function audioUrlSync(reciterId, s, a) {
+  const base = recitersData ? recitersData.base : 'https://everyayah.com/data/';
+  const def = recitersData ? recitersData.default : 'Alafasy_128kbps';
+  const folder = reciterMap.has(reciterId) ? reciterId : def;
+  const pad = (n) => String(n).padStart(3, '0');
+  return `${base}${folder}/${pad(s)}${pad(a)}.mp3`;
+}
+
+/** بديل HTTPS عبر شبكة islamic.network للقرّاء المتوفرين هناك */
+const NETWORK_IDS = {
+  Alafasy_128kbps: 'ar.alafasy',
+  Husary_128kbps: 'ar.husary',
+  Minshawy_Murattal_128kbps: 'ar.minshawi',
+  Muhammad_Ayyoub_128kbps: 'ar.muhammadayyoub',
+  Hudhaify_128kbps: 'ar.hudhaify',
+  MaherAlMuaiqly128kbps: 'ar.mahermuaiqly',
+  'Abu_Bakr_Ash-Shaatree_128kbps': 'ar.shaatree',
+  Muhammad_Jibreel_128kbps: 'ar.muhammadjibreel',
+  'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net': 'ar.ahmedajamy',
+};
+
+export function altAudioUrl(reciterId, s, a) {
+  const ident = NETWORK_IDS[reciterId];
+  const gid = posToGlobal(s, a);
+  if (!ident || !gid) return '';
+  return `https://cdn.islamic.network/quran/audio/128/${ident}/${gid}.mp3`;
+}
 
 /** رابط صوت آية واحدة (everyayah) */
 export async function audioUrl(reciterId, s, a) {

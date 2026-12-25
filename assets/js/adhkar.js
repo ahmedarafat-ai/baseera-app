@@ -3,6 +3,7 @@
 import { state, bumpAdhkar, resetAdhkarCategory, touchStreak, addPoints } from './store.js';
 import { go } from './router.js';
 import { esc, icon, ar, toast, copy, buzz } from './ui.js';
+import { t } from './gender.js';
 
 const ROOT = new URL('../../', import.meta.url);
 let data = null;

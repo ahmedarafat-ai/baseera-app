@@ -1,9 +1,8 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.0.0';
+const VERSION = 'baseera-v2.2.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
-const MEDIA = `${VERSION}-media`;
 
 const scope = self.registration ? self.registration.scope : self.location.href.replace(/sw\.js.*$/, '');
 const abs = (p) => new URL(p, scope).href;
@@ -17,6 +16,7 @@ const SHELL_FILES = [
   'assets/js/ui.js',
   'assets/js/store.js',
   'assets/js/router.js',
+  'assets/js/gender.js',
   'assets/js/quran.js',
   'assets/js/prayer.js',
   'assets/js/reader.js',
@@ -82,14 +82,6 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-/** تقييد حجم كاش الصوت */
-async function trimCache(name, maxEntries) {
-  const cache = await caches.open(name);
-  const keys = await cache.keys();
-  if (keys.length <= maxEntries) return;
-  for (const k of keys.slice(0, keys.length - maxEntries)) await cache.delete(k);
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -111,25 +103,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // التلاوات: كاش أولاً مع حد أقصى
-  if (url.hostname.endsWith('everyayah.com') || url.hostname.endsWith('islamic.network')) {
-    event.respondWith((async () => {
-      const cache = await caches.open(MEDIA);
-      const hit = await cache.match(req);
-      if (hit) return hit;
-      try {
-        const net = await fetch(req, { mode: 'cors' });
-        if (net.ok) {
-          cache.put(req, net.clone());
-          trimCache(MEDIA, 160);
-        }
-        return net;
-      } catch {
-        return new Response('', { status: 504 });
-      }
-    })());
-    return;
-  }
+  // التلاوات والأذان: تمرّ للشبكة مباشرة (المتصفح يتعامل مع النطاق والتحميل الجزئي)
+  if (url.origin !== location.origin) return;
 
   // ملفات التطبيق والبيانات: من الكاش مع تحديث في الخلفية
   if (url.origin === location.origin) {

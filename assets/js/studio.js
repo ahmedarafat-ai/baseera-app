@@ -2,7 +2,7 @@
 
 import { Muxer, ArrayBufferTarget } from '../vendor/mp4-muxer.mjs';
 import { state, setSetting, addPoints, touchStreak } from './store.js';
-import { getIndex, getSurah, getReciters, audioUrl, reciterName } from './quran.js';
+import { getIndex, getSurah, getReciters, audioUrl, audioUrlSync, reciterName } from './quran.js';
 import { go } from './router.js';
 import { esc, icon, ar, toast, h, sheet, download, copy, fmtDuration } from './ui.js';
 import { drawFrame, drawBackground, BACKGROUNDS, W, H } from './studio-scene.js';
@@ -415,7 +415,7 @@ export async function renderStudio(el, params) {
     previewing = true;
     el.querySelector('[data-preview]').innerHTML = `${icon('pause', 'icon icon-sm')} إيقاف`;
     const ayahs = currentAyahs();
-    const url = await audioUrl(p.r, p.s, ayahs[0].n);
+    const url = audioUrlSync(p.r, p.s, ayahs[0].n);
     const a = document.getElementById('audio');
     a.src = url;
     a.onended = () => stopPreview();

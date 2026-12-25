@@ -5,6 +5,7 @@ const KEY = 'baseera.state.v2';
 const DEFAULTS = {
   v: 2,
   name: '',
+  gender: '',
   points: 0,
   streak: { count: 0, last: '', best: 0 },
   lastRead: { surah: 1, ayah: 1, at: 0 },
