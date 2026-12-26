@@ -1,5 +1,5 @@
 {
- "note": "تسجيلات أذان بروابط مباشرة من archive.org. كل تسجيل مذكور معه ترخيصه ورابط مصدره. التسجيلات المُعلَّمة بـ«غير معلن في المصدر» بقيت من الإصدارات السابقة ولم يعلن رافعها ترخيصاً — يمكن استبدالها أو حذفها بأمر من المستخدم.",
+ "note": "تسجيلات أذان بروابط مباشرة من archive.org. كل تسجيل مذكور معه ترخيصه ورابط مصدره. التسجيلات المُعلَّمة بـ«غير معلن في المصدر» هي تسجيلات لمشاهير القراء والمؤذنين رفعها مستخدمون ولم يعلن رافعها ترخيصاً — التطبيق يعرض حالتها بصراحة، ويمكن استبدالها أو حذفها بأمر من المستخدم.",
  "licenceNote": "التسجيلات المرخّصة بملكية عامة أو CC0 أو CC BY يمكن إعادة توزيعها مع ذكر المصدر. تسجيلات CC BY-SA تتطلب ذكر المصدر.",
  "adhan": [
   {
@@ -418,6 +418,136 @@
    "licence": "غير معلن في المصدر",
    "licenceUrl": "",
    "source": "https://archive.org/details/20210125_20210125_1047"
+  },
+  {
+   "id": "ghoriri",
+   "name": "أذان — الشيخ عبد الله الغريري",
+   "place": "السعودية",
+   "kind": "any",
+   "url": "https://archive.org/download/abdullah-alghoriri-shaqra/abdullah-alghoriri-shaqra.mp3",
+   "source": "https://archive.org/details/abdullah-alghoriri-shaqra",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+   "id": "harak",
+   "name": "أذان — عبد الناصر حرك (مصر)",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/adhan-from-egypt-abdulnasser-harak/Adhan%20from%20Egypt%20Abdulnasser%20Harak.mp3",
+   "source": "https://archive.org/details/adhan-from-egypt-abdulnasser-harak",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+   "id": "suraihi_clip",
+   "name": "حي على الصلاة — عبد المجيد السريحي",
+   "place": "السعودية",
+   "kind": "any",
+   "url": "https://archive.org/download/abdulmajid-al-suraihi-hayya-ala-salah-adhan-clip/%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%85%D8%AC%D9%8A%D8%AF_%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%AD%D9%8A_%D8%AD%D9%8A_%D8%B9%D9%84%D9%89_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9_%D9%85%D9%82%D8%B7%D8%B9_%D8%A3%D8%B0%D8%A7%D9%86_%D8%B1%D8%A7%D8%A6%D8%B9.mp3",
+   "source": "https://archive.org/details/abdulmajid-al-suraihi-hayya-ala-salah-adhan-clip",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+   "id": "dosari",
+   "name": "أذان — الشيخ ياسر الدوسري",
+   "place": "السعودية",
+   "kind": "any",
+   "url": "https://archive.org/download/20230926_20230926_0634/%D8%A3%D8%B0%D8%A7%D9%86%20%D9%86%D8%A7%D8%AF%D8%B1%20%D9%84%D8%A5%D9%85%D8%A7%D9%85%20%D9%88%D8%AE%D8%B7%D9%8A%D8%A8%20%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF%20%D8%A7%D9%84%D8%AD%D8%B1%D8%A7%D9%85%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%20%D8%A3%D8%AF%D9%8A%D8%A7%D8%B3%D8%B1%20%D8%A8%D9%86%20%D8%B1%D8%A7%D8%B4%D8%AF%20%D8%A7%D9%84%D8%AF%D9%88%D8%B3%D8%B1%D9%8A.mp3",
+   "source": "https://archive.org/details/20230926_20230926_0634",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "qatami",
+   "name": "أذان — الشيخ ناصر القطامي",
+   "place": "الكويت",
+   "kind": "any",
+   "url": "https://archive.org/download/azan-by-nasir-al-qatami/Azan%20by%20Nasir%20Al%20Qatami.mp3",
+   "source": "https://archive.org/details/azan-by-nasir-al-qatami",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "qatami2",
+   "name": "أذان — الشيخ ناصر القطامي (٢)",
+   "place": "الكويت",
+   "kind": "any",
+   "url": "https://archive.org/download/Azan_Qatamy/Azan_Qatamy.mp3",
+   "source": "https://archive.org/details/Azan_Qatamy",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "qatami3",
+   "name": "أذان — الشيخ ناصر القطامي (٣)",
+   "place": "الكويت",
+   "kind": "any",
+   "url": "https://archive.org/download/20240913_20240913_2350/%D8%A3%D8%B1%D9%88%D8%B9%20%D9%85%D8%A7%20%D9%82%D8%AF%20%D8%AA%D8%B3%D9%85%D8%B9%D9%87%20%D9%81%D9%8A%20%D8%AD%D9%8A%D8%A7%D8%AA%D9%83%20..%20%D8%A3%D8%B0%D8%A7%D9%86%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%A7%D8%B5%D8%B1%20%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.m4a",
+   "source": "https://archive.org/details/20240913_20240913_2350",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "minshawi_umawi",
+   "name": "أذان — الشيخ محمد صديق المنشاوي (المسجد الأموي)",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/Athanlelmenshawy/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D8%AF%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A7%D9%88%D9%8A.mp3",
+   "source": "https://archive.org/details/Athanlelmenshawy",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "minshawi_old",
+   "name": "أذان — الشيخ محمد صديق المنشاوي (نادر)",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/20230209_20230209_1744/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%86%D8%A7%D8%AF%D8%B1%20%D8%AC%D8%AF%D8%A7%20%D8%AA%D8%AE%D8%B4%D8%B9%20%D9%84%D9%87%20%D8%A7%D9%84%D9%82%D9%84%D9%88%D8%A8%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D8%AF%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A7%D9%88%D9%8A%20%D9%85%D9%86%20%D9%81%D8%AA%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AE%D9%85%D8%B3%D9%8A%D9%86%D8%A7%D8%AA.mp3",
+   "source": "https://archive.org/details/20230209_20230209_1744",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "mustafa_1948",
+   "name": "أذان — الشيخ مصطفى إسماعيل (القصر الملكي ١٩٤٨)",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/Mustafa_Azan/01-Azan_Royalpalace_1948.mp3",
+   "source": "https://archive.org/details/Mustafa_Azan",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "mustafa_syria",
+   "name": "أذان — الشيخ مصطفى إسماعيل (سوريا ١٩٥٧)",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/Mustafa_Azan/02-Azan_Syria_1957%20%28Hojorat.Qaf%29.mp3",
+   "source": "https://archive.org/details/Mustafa_Azan",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "ali_mahmoud",
+   "name": "أذان — الشيخ علي محمود",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/hanyelbaik1971_hotmail_201307/%25D8%25A3%25D8%25B0%25D8%25A7%25D9%2586%20%25D8%25A7%25D9%2584%25D8%25B4%25D9%258A%25D8%25AE%20%25D8%25B9%25D9%2584%25D9%258A%20%25D9%2585%25D8%25AD%25D9%2585%25D9%2588%25D8%25AF.mp3",
+   "source": "https://archive.org/details/hanyelbaik1971_hotmail_201307",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
+  },
+  {
+   "id": "khashogji",
+   "name": "أذان العصر — حسن خاشقجي (المسجد النبوي)",
+   "place": "السعودية",
+   "kind": "asr",
+   "url": "https://archive.org/download/20231015_20231015_1540/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%20%D9%84%D9%90%D9%8A%D9%88%D9%85%20%D8%A7%D9%84%D8%A7%D8%AD%D8%AF%20%D9%A3%D9%A0%20%D8%B1%D8%A8%D9%8A%D8%B9%20%D8%A7%D9%84%D8%A7%D9%88%D9%84%20%D9%A1%D9%A4%D9%A4%D9%A5%D9%87%D9%80%20%D9%85%D9%86%20%23%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%20%D9%84%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D8%AD%D8%B3%D9%86%20%D8%AE%D8%A7%D8%B4%D9%82%D8%AC%D9%8A.mp3",
+   "source": "https://archive.org/details/20231015_20231015_1540",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": ""
   }
  ]
 }

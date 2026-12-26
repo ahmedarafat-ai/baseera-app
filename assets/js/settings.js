@@ -305,6 +305,20 @@ export async function renderPrayer(el) {
     });
   }
 
+  /** تجميع مكتبة المؤذنين حسب البلد/المكان لتبقى القائمة مقروءة */
+  function groupByPlace(list) {
+    const groups = new Map();
+    list.forEach((x) => {
+      const key = x.place || 'تسجيلات أخرى';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(x);
+    });
+    return [...groups.entries()].sort((a, b) => {
+      const rank = (k) => (k === 'تسجيلات أخرى' ? 2 : k === 'مصر' ? 0 : k === 'السعودية' ? 1 : 1.5);
+      return rank(a[0]) - rank(b[0]);
+    });
+  }
+
   function prayerAdhanSheet(prayerId, list, onChange) {
     const p = PRAYERS.find((x) => x.id === prayerId);
     const cfg = adhanFor(prayerId);
@@ -314,7 +328,7 @@ export async function renderPrayer(el) {
         <div class="select-wrap">
           <select class="select" data-muezzin>
             <option value="">الافتراضي (${esc((list.find((x) => x.id === state.settings.adhanId) || {}).name || '')})</option>
-            ${list.map((x) => `<option value="${x.id}" ${cfg.adhanId === x.id && cfg.custom ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+            ${groupByPlace(list).map(([place, items]) => `<optgroup label="${esc(place)}">${items.map((x) => `<option value="${x.id}" ${cfg.adhanId === x.id && cfg.custom ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
           </select>
         </div>
         <button class="btn btn-ghost btn-sm" data-play style="margin-top:8px">${icon('play', 'icon icon-sm')} عيّنة</button>
@@ -935,6 +949,9 @@ export function renderAbout(el) {
           </a>
           <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/ahmed-arafat-mamdouh" target="_blank" rel="noopener">
             ${icon('star', 'icon icon-sm')} LinkedIn
+          </a>
+          <a class="btn btn-ghost btn-sm" href="https://t.me/a_arafat9" target="_blank" rel="noopener">
+            ${icon('chat', 'icon icon-sm')} Telegram
           </a>
         </div>
       </div>
