@@ -183,6 +183,80 @@ function pattern(ctx, t) {
   ctx.restore();
 }
 
+
+function rain(ctx, t) {
+  const r = rand(777);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(190,225,255,0.18)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 90; i++) {
+    const x = r() * W;
+    const y = ((r() * H) + t * 520) % H;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 14, y + 46);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function galaxy(ctx, t) {
+  const g = ctx.createRadialGradient(W * 0.35, H * 0.3, 40, W * 0.5, H * 0.45, H * 0.85);
+  g.addColorStop(0, '#2b1f4d');
+  g.addColorStop(0.45, '#141033');
+  g.addColorStop(1, '#05040f');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  const r = rand(99);
+  for (let i = 0; i < 260; i++) {
+    const x = r() * W;
+    const y = r() * H * 0.8;
+    const a = 0.25 + 0.6 * Math.abs(Math.sin(r() * 6 + t * 0.8));
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.6 + r() * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function goldPattern(ctx, t) {
+  skyGradient(ctx, [[0, '#f7f1e1'], [0.5, '#efe4c9'], [1, '#e2d3ad']]);
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(-t * 0.02);
+  ctx.strokeStyle = 'rgba(169,127,34,0.35)';
+  ctx.lineWidth = 3;
+  const R = 460;
+  for (let k = 0; k < 8; k++) {
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + (k * Math.PI) / 4;
+      const x = Math.cos(a) * R;
+      const y = Math.sin(a) * R;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  for (let k = 1; k <= 4; k++) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 110 * k, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function dawnSea(ctx, t) {
+  skyGradient(ctx, [[0, '#1a2140'], [0.32, '#7b4a5a'], [0.5, '#e08a5a'], [0.54, '#ffcf8a'], [0.56, '#0d3a4a'], [1, '#04141d']]);
+  ctx.save();
+  const sun = ctx.createRadialGradient(W / 2, H * 0.53, 20, W / 2, H * 0.53, 420);
+  sun.addColorStop(0, 'rgba(255,225,160,0.9)');
+  sun.addColorStop(1, 'rgba(255,225,160,0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  sea(ctx, t);
+}
+
 export const BACKGROUNDS = [
   { id: 'night', name: 'ليل ونجوم' },
   { id: 'kaaba', name: 'الحرم' },
@@ -192,6 +266,10 @@ export const BACKGROUNDS = [
   { id: 'pattern', name: 'زخرفة' },
   { id: 'sand', name: 'صحراء' },
   { id: 'emerald', name: 'زمردي' },
+  { id: 'galaxy', name: 'مجرّة' },
+  { id: 'rain', name: 'مطر' },
+  { id: 'dawnsea', name: 'فجر على البحر' },
+  { id: 'goldpattern', name: 'زخرفة ذهبية' },
 ];
 
 /**
@@ -275,6 +353,19 @@ export function drawBackground(ctx, id, t, userImage) {
     case 'sand':
       skyGradient(ctx, [[0, '#2a1a12'], [0.4, '#6b4226'], [0.66, '#c08a4e'], [0.75, '#8a5a32'], [1, '#1d1108']]);
       dunes(ctx, t);
+      break;
+    case 'galaxy':
+      galaxy(ctx, t);
+      break;
+    case 'rain':
+      skyGradient(ctx, [[0, '#0a1622'], [0.5, '#10283a'], [1, '#040c12']]);
+      rain(ctx, t);
+      break;
+    case 'dawnsea':
+      dawnSea(ctx, t);
+      break;
+    case 'goldpattern':
+      goldPattern(ctx, t);
       break;
     case 'emerald':
       skyGradient(ctx, [[0, '#08301f'], [0.5, '#0d4a33'], [1, '#051c14']]);

@@ -11,6 +11,9 @@ import * as adhkar from './adhkar.js';
 import * as settingsScreens from './settings.js';
 import { renderChat } from './chat.js';
 import { G, isFemale, t as gt } from './gender.js';
+import { renderTracker, renderKhatma } from './worship.js';
+import { renderNames } from './names.js';
+import { renderGallery } from './gallery.js';
 
 /* ====================== المظهر ====================== */
 function applyTheme() {
@@ -22,6 +25,25 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? '#08120f' : '#0b3d2e');
   document.documentElement.style.setProperty('--quran-size', (state.settings.quranSize || 27) + 'px');
+}
+
+function trackerStreak() {
+  const t = state.tracker || {};
+  let n = 0;
+  const d = new Date();
+  const key = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  if (!(t[key(d)] && t[key(d)].p && t[key(d)].p.filter(Boolean).length === 5)) d.setDate(d.getDate() - 1);
+  for (;;) {
+    const rec = t[key(d)];
+    if (rec && rec.p && rec.p.filter(Boolean).length === 5) { n += 1; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return n;
+}
+
+function khatmaPct() {
+  const k = state.khatma || { juz: [] };
+  return Math.round(((k.juz || []).length / 30) * 100);
 }
 
 /* ====================== الرئيسية ====================== */
@@ -133,6 +155,32 @@ async function renderHome(el) {
         </div>
       </section>
 
+      <section class="section">
+        <div class="section-head"><span class="section-title">${icon('check', 'icon')} وردك وتقدّمك</span></div>
+        <div class="grid-2">
+          <button class="quick" data-to="#/tracker">
+            <span class="q-ic">${icon('check', 'icon')}</span>
+            <span class="q-title">الصلاة والصيام</span>
+            <span class="q-sub">سلسلة صلاة ${ar(trackerStreak())} يوم</span>
+          </button>
+          <button class="quick" data-to="#/khatma">
+            <span class="q-ic gold">${icon('book', 'icon')}</span>
+            <span class="q-title">الختمة</span>
+            <span class="q-sub">${ar(khatmaPct())}٪ من المصحف</span>
+          </button>
+          <button class="quick" data-to="#/names">
+            <span class="q-ic">${icon('sparkles', 'icon')}</span>
+            <span class="q-title">أسماء الله الحسنى</span>
+            <span class="q-sub">٩٩ اسماً بمعانيها</span>
+          </button>
+          <button class="quick" data-to="#/gallery">
+            <span class="q-ic gold">${icon('image', 'icon')}</span>
+            <span class="q-title">خلفيات إسلامية</span>
+            <span class="q-sub">حمّلها أو استخدمها في المقطع</span>
+          </button>
+        </div>
+      </section>
+
       ${ayah ? `
       <section class="section">
         <div class="section-head">
@@ -188,7 +236,7 @@ async function renderHome(el) {
       </section>
 
       <div id="install-slot" style="margin-top:18px"></div>
-      <p class="tiny muted center" style="margin:22px 0 4px">بصيرة • يعمل بدون إنترنت • بياناتك على جهازك</p>
+      <p class="tiny muted center" style="margin:22px 0 4px">بصيرة • النص والأذكار والمواقيت بدون إنترنت — التلاوة تحتاج اتصالاً</p>
       <p class="tiny center" style="margin:0 0 10px">تصميم وتطوير: <a href="https://github.com/ahmedarafat-ai" target="_blank" rel="noopener" style="font-weight:700">أحمد عرفات ممدوح</a></p>
     </div>`;
 
@@ -325,6 +373,7 @@ const NAV_MAP = {
   studio: 'studio', games: 'games', chat: 'chat', more: 'more',
   prayer: 'more', qibla: 'more', tasbih: 'more', adhkar: 'more',
   bookmarks: 'more', settings: 'more', about: 'more',
+  tracker: 'more', khatma: 'more', names: 'more', gallery: 'more',
 };
 
 function setActiveTab(name) {
@@ -394,6 +443,18 @@ async function render() {
         break;
       case 'settings':
         await settingsScreens.renderSettings(view);
+        break;
+      case 'tracker':
+        renderTracker(view);
+        break;
+      case 'khatma':
+        renderKhatma(view);
+        break;
+      case 'names':
+        await renderNames(view);
+        break;
+      case 'gallery':
+        await renderGallery(view);
         break;
       case 'about':
         settingsScreens.renderAbout(view);
