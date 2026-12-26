@@ -3,7 +3,7 @@
 import { go } from './router.js';
 import { esc, icon, ar, toast, h, download } from './ui.js';
 import { drawBackground, BACKGROUNDS, W, H } from './studio-scene.js';
-import { CURATED, openCuratedCard, drawCard } from './cards.js';
+import { CURATED, openCuratedCard, drawCard, getPhotos } from './cards.js';
 import { state } from './store.js';
 
 const LICENCE = 'كل الخلفيات مرسومة برمجياً داخل التطبيق (Canvas) ولا تستخدم أي صورة من أي مصدر خارجي — حرة الاستخدام والتعديل بلا قيود ولا نسبة.';
@@ -30,7 +30,13 @@ export async function renderGallery(el) {
       </div>
 
       <div class="section">
-        <div class="section-head"><span class="section-title">${icon('image', 'icon')} خلفيات</span></div>
+        <div class="section-head"><span class="section-title">${icon('image', 'icon')} صور فوتوغرافية</span></div>
+        <div class="photo-grid" data-photos></div>
+        <p class="tiny muted" style="margin-top:8px;line-height:1.8">صور من ويكيميديا كومنز بترخيص حر — اسم المصور والرخصة مكتوبان في صفحة كل صورة.</p>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="section-title">${icon('image', 'icon')} خلفيات مرسومة</span></div>
         <div class="bg-grid" data-grid style="grid-template-columns:repeat(3,1fr)"></div>
       </div>
 
@@ -49,6 +55,59 @@ export async function renderGallery(el) {
   el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
   el.querySelector('[data-make]').addEventListener('click', () => go('#/cards'));
   el.querySelector('[data-cards]').addEventListener('click', () => go('#/cards'));
+
+  // الصور الفوتوغرافية
+  const photosGrid = el.querySelector('[data-photos]');
+  getPhotos().then((photos) => {
+    if (!photos.length) { photosGrid.innerHTML = ''; return; }
+    photos.forEach((ph) => {
+      const b = document.createElement('button');
+      b.className = 'photo-thumb';
+      const im = document.createElement('img');
+      im.loading = 'lazy';
+      im.src = new URL(ph.file, document.baseURI).href;
+      im.alt = ph.name;
+      const cap = document.createElement('span');
+      cap.className = 'photo-cap';
+      cap.textContent = ph.name;
+      b.append(im, cap);
+      b.addEventListener('click', () => openPhoto(ph));
+      photosGrid.appendChild(b);
+    });
+  });
+
+  function openPhoto(ph) {
+    const back = h(`<div class="sheet-backdrop" style="align-items:center">
+      <div class="sheet" style="max-width:430px">
+        <div class="row between" style="margin-bottom:10px">
+          <span class="strong">${esc(ph.name)}</span>
+          <button class="icon-btn" data-close>${icon('x', 'icon icon-sm')}</button>
+        </div>
+        <div style="border-radius:18px;overflow:hidden;background:#000">
+          <img src="${esc(new URL(ph.file, document.baseURI).href)}" alt="${esc(ph.name)}" style="width:100%;display:block">
+        </div>
+        <div class="card pad" style="margin:12px 0 0;box-shadow:none">
+          <div class="small"><b>المصور:</b> ${esc(ph.author)}</div>
+          <div class="small" style="margin-top:4px"><b>الرخصة:</b> ${esc(ph.licence)}${ph.licenceUrl ? ` — <a href="${esc(ph.licenceUrl)}" target="_blank" rel="noopener" style="color:var(--brand)">نص الرخصة</a>` : ''}</div>
+          <div class="tiny muted" style="margin-top:6px">المصدر: <a href="${esc(ph.source)}" target="_blank" rel="noopener" style="color:var(--brand)">صفحة الصورة على ويكيميديا كومنز</a></div>
+        </div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn btn-primary grow" data-use>${icon('sparkles', 'icon icon-sm')} استخدمها في كرت</button>
+          <a class="btn btn-ghost" href="${esc(new URL(ph.file, document.baseURI).href)}" download="${esc(ph.id)}.jpg">${icon('download', 'icon icon-sm')}</a>
+        </div>
+      </div></div>`);
+    document.body.appendChild(back);
+    requestAnimationFrame(() => back.classList.add('open'));
+    const close = () => { back.classList.remove('open'); setTimeout(() => back.remove(), 240); };
+    back.addEventListener('click', (e) => {
+      if (e.target === back || e.target.closest('[data-close]')) close();
+    });
+    back.querySelector('[data-use]').addEventListener('click', () => {
+      close();
+      go('#/cards');
+      setTimeout(() => { document.querySelector(`.bg-mini[data-bg="photo:${ph.id}"]`)?.click(); }, 500);
+    });
+  }
 
   // الكروت الجاهزة
   const cardsGrid = el.querySelector('[data-cards-grid]');

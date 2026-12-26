@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.5.0';
+const VERSION = 'baseera-v2.6.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -71,6 +71,20 @@ const DATA_FILES = [
   'data/adhan.json',
   'data/names.json',
   'data/library.json',
+  'data/photos.json',
+  'assets/photos/haram-1.jpg',
+  'assets/photos/haram-2.jpg',
+  'assets/photos/nabawi-1.jpg',
+  'assets/photos/aqsa-1.jpg',
+  'assets/photos/aqsa-2.jpg',
+  'assets/photos/aqsa-3.jpg',
+  'assets/photos/aqsa-4.jpg',
+  'assets/photos/river-1.jpg',
+  'assets/photos/river-2.jpg',
+  'assets/photos/river-3.jpg',
+  'assets/photos/clouds-1.jpg',
+  'assets/photos/stars-1.jpg',
+  'assets/photos/stars-2.jpg',
 ];
 
 self.addEventListener('install', (event) => {

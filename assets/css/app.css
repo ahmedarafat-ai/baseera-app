@@ -870,3 +870,17 @@ html[data-theme='dark'] .send-btn { color: #04231a; }
 /* شريط تقدّم بسيط */
 .bar { height: 8px; border-radius: 99px; overflow: hidden; display: block; }
 .bar > span { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
+
+/* ====================== الصور الفوتوغرافية ====================== */
+.photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.photo-thumb {
+  position: relative; padding: 0; border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden; background: #000; line-height: 0;
+}
+.photo-thumb img { width: 100%; height: 132px; object-fit: cover; display: block; }
+.photo-cap {
+  position: absolute; inset-inline: 0; bottom: 0;
+  padding: 14px 8px 6px; font-size: 10.5px; line-height: 1.2;
+  color: #fff; background: linear-gradient(to top, rgba(0,0,0,.72), transparent);
+  text-align: start;
+}

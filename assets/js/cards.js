@@ -48,6 +48,28 @@ export const CURATED = [
   { id: 'c24', bg: 'goldpattern', text: 'عيد فطر مبارك\nكل عام وأنتم بخير', sub: '', style: 'gold' },
 ];
 
+let PHOTOS = null;
+const PHOTO_IMGS = new Map();
+
+export async function getPhotos() {
+  if (PHOTOS) return PHOTOS;
+  try {
+    const res = await fetch(new URL('data/photos.json', document.baseURI).href);
+    PHOTOS = res.ok ? ((await res.json()).photos || []) : [];
+  } catch { PHOTOS = []; }
+  return PHOTOS;
+}
+
+function loadPhoto(photo) {
+  if (PHOTO_IMGS.has(photo.id)) return Promise.resolve(PHOTO_IMGS.get(photo.id));
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => { PHOTO_IMGS.set(photo.id, img); resolve(img); };
+    img.onerror = () => resolve(null);
+    img.src = new URL(photo.file, document.baseURI).href;
+  });
+}
+
 const FONT_BODY = 'Amiri, serif';
 const FONT_UI = 'Cairo, sans-serif';
 
@@ -71,10 +93,10 @@ function wrap(ctx, text, maxWidth) {
 /**
  * يرسم كرتاً كاملاً 1080×1920
  */
-export function drawCard(ctx, { bg = 'night', text = '', sub = '', style = 'classic', t = 0 }) {
+export function drawCard(ctx, { bg = 'night', text = '', sub = '', style = 'classic', t = 0, img = null }) {
   ctx.save();
   ctx.clearRect(0, 0, W, H);
-  drawBackground(ctx, bg, t, null);
+  drawBackground(ctx, img ? 'user' : bg, t, img || null);
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'center';
@@ -165,7 +187,7 @@ function canvasFor(opts, scale = 1) {
 }
 
 /* ====================== الشاشة ====================== */
-export function renderCards(el, params = {}) {
+export async function renderCards(el, params = {}) {
   const favs = state.cardFavs || [];
   const initial = params.get && params.get('bg');
   const cfg = {
@@ -221,6 +243,7 @@ export function renderCards(el, params = {}) {
       <p class="tiny muted" style="line-height:1.8;margin-bottom:26px">الصورة تُرسم على جهازك بالكامل، وتنزل بجودة ١٠٨٠×١٩٢٠. انشرها كحالة واتساب أو أرسلها لمن تحب.</p>
     </div>`;
 
+  const photos = await getPhotos();
   const prev = el.querySelector('[data-prev]');
   const textEl = el.querySelector('[data-text]');
   const subEl = el.querySelector('[data-sub]');
@@ -229,6 +252,27 @@ export function renderCards(el, params = {}) {
   el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
 
   // شريط الخلفيات
+  photos.forEach((ph) => {
+    const b = document.createElement('button');
+    b.className = 'bg-mini';
+    b.dataset.bg = `photo:${ph.id}`;
+    const im = document.createElement('img');
+    im.src = new URL(ph.file, document.baseURI).href;
+    im.alt = ph.name;
+    im.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+    b.appendChild(im);
+    b.title = `${ph.name} — ${ph.author} (${ph.licence})`;
+    b.addEventListener('click', async () => {
+      const img = await loadPhoto(ph);
+      cfg.img = img;
+      cfg.bg = 'photo';
+      cfg.photo = ph;
+      bgsEl.querySelectorAll('.bg-mini').forEach((x) => x.classList.toggle('on', x === b));
+      paint();
+    });
+    bgsEl.appendChild(b);
+  });
+
   BACKGROUNDS.forEach((bg) => {
     const b = document.createElement('button');
     b.className = `bg-mini ${bg.id === cfg.bg ? 'on' : ''}`;
@@ -242,6 +286,7 @@ export function renderCards(el, params = {}) {
     b.title = bg.name;
     b.addEventListener('click', () => {
       cfg.bg = bg.id;
+      cfg.img = null;
       bgsEl.querySelectorAll('.bg-mini').forEach((x) => x.classList.toggle('on', x === b));
       paint();
     });
