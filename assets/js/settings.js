@@ -23,12 +23,44 @@ export async function loadAdhanList() {
   return adhanList;
 }
 
-/** رابط الأذان المختار (ملف المستخدم أولاً ثم المكتبة) */
-export async function currentAdhanUrl() {
+/** إعدادات الأذان لصلاة معيّنة، مع الرجوع للافتراضي عند عدم التخصيص */
+export function adhanFor(prayerId) {
+  const per = (state.settings.adhanPer || {})[prayerId] || {};
+  return {
+    adhanId: per.adhanId || state.settings.adhanId,
+    iqamaMinutes: per.iqamaMinutes != null ? per.iqamaMinutes : state.settings.iqamaMinutes,
+    iqamaText: per.iqamaText || state.settings.iqamaText,
+    iqamaUrl: per.iqamaUrl || state.settings.iqamaUrl,
+    preOn: per.preOn != null ? per.preOn : true,
+    preMinutes: per.preMinutes != null ? per.preMinutes : (state.settings.preAdhanMinutes || 10),
+    custom: !!per.adhanId,
+  };
+}
+
+export function setAdhanFor(prayerId, patch) {
+  const per = { ...(state.settings.adhanPer || {}) };
+  per[prayerId] = { ...(per[prayerId] || {}), ...patch };
+  setSetting('adhanPer', per);
+}
+
+/** رابط الأذان لصلاة (ملف المستخدم أولاً ثم مكتبة المؤذنين) */
+export async function currentAdhanUrl(prayerId) {
+  const cfg = adhanFor(prayerId);
+  if (cfg.iqamaUrl && false) return cfg.iqamaUrl;
   if (state.settings.adhanUrl) return state.settings.adhanUrl;
   const list = await loadAdhanList();
-  const found = list.find((x) => x.id === state.settings.adhanId);
+  const found = list.find((x) => x.id === cfg.adhanId);
   return found ? found.url : '';
+}
+
+/** دعاء بعد الأذان */
+export const DUA_AFTER_ADHAN = 'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ';
+
+/** إقامة الصلاة لنص مختار */
+export function iqamaLinesFor(prayerId) {
+  const id = adhanFor(prayerId).iqamaText;
+  const found = IQAMA_TEXTS.find((x) => x.id === id) || IQAMA_TEXTS[1];
+  return found.lines;
 }
 
 
@@ -49,6 +81,7 @@ export async function renderPrayer(el) {
   const city = cityById(state.settings.city);
   const method = methodById(state.settings.method);
   let timer = null;
+  let activeIqamaPrayer = 'fajr';
 
   function draw() {
     const now = new Date();
@@ -78,6 +111,8 @@ export async function renderPrayer(el) {
           <div class="np-left">${minsLeft > 0 ? `بعد ${fmtDuration(minsLeft)}` : 'الآن'}</div>
         </div>
 
+        ${duaCard(now, times)}
+
         ${iqamaBanner(now, times, np)}
 
         <div class="card" style="margin-top:14px;overflow:hidden">
@@ -102,8 +137,7 @@ export async function renderPrayer(el) {
             <button class="switch ${state.settings.adhanOn ? 'on' : ''}" data-adhan></button>
           </div>
           <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-            <button class="btn btn-ghost btn-sm" data-adhan-settings>${icon('volume', 'icon icon-sm')} مكتبة المؤذنين</button>
-            <button class="btn btn-ghost btn-sm" data-iqama-settings>${icon('clock', 'icon icon-sm')} الإقامة</button>
+            <button class="btn btn-ghost btn-sm" data-adhan-settings>${icon('volume', 'icon icon-sm')} الأذان والإقامة لكل صلاة</button>
             <button class="btn btn-ghost btn-sm" data-test>تجربة الصوت</button>
           </div>
           <p class="tiny muted" style="margin-top:10px;line-height:1.7">
@@ -118,6 +152,14 @@ export async function renderPrayer(el) {
       </div>`;
 
     el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
+    el.querySelector('[data-dua-copy]')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(DUA_AFTER_ADHAN);
+        toast('تم نسخ الدعاء');
+      } catch {
+        toast('تعذر النسخ');
+      }
+    });
     el.querySelector('[data-city]').addEventListener('click', pickCity);
     el.querySelector('[data-method]').addEventListener('click', pickMethod);
     el.querySelector('[data-adhan]').addEventListener('click', (e) => {
@@ -125,10 +167,9 @@ export async function renderPrayer(el) {
       e.currentTarget.classList.toggle('on', state.settings.adhanOn);
       draw();
     });
-    el.querySelector('[data-test]').addEventListener('click', () => { playAdhan(true); });
-    el.querySelector('[data-iqama-play]')?.addEventListener('click', () => playIqama());
+    el.querySelector('[data-test]').addEventListener('click', () => { playAdhan(np.id, true); });
+    el.querySelector('[data-iqama-play]')?.addEventListener('click', () => playIqama(activeIqamaPrayer));
     el.querySelector('[data-adhan-settings]').addEventListener('click', adhanSettings);
-    el.querySelector('[data-iqama-settings]').addEventListener('click', iqamaSettings);
   }
 
   function pickCity() {
@@ -194,148 +235,163 @@ export async function renderPrayer(el) {
     });
   }
 
-  function iqamaSettings() {
-    const body = h(`<div class="col" style="gap:14px">
-      <div class="setting-row" style="border:0;padding:0">
-        <div class="sr-body"><div class="sr-title">تشغيل الإقامة بعد الأذان</div>
-        <div class="sr-sub">عدّاد على شاشة الصلاة + إشعار</div></div>
-        <button class="switch ${state.settings.iqamaOn ? 'on' : ''}" data-on></button>
+  async function adhanSettings() {
+    const list = await loadAdhanList();
+    const names = new Map(list.map((x) => [x.id, x.name]));
+    const body = h(`<div class="col" style="gap:8px">
+      <p class="small muted">لكل صلاة مؤذنها وإقامتها. اختر الصلاة لتخصيصها.</p>
+      <div data-rows></div>
+      <div class="setting-row" style="border:0;padding:10px 0;margin-top:6px">
+        <div class="sr-body"><div class="sr-title">دعاء بعد الأذان</div>
+        <div class="sr-sub">يظهر بعد كل أذان</div></div>
+        <button class="switch ${state.settings.duaAfterAdhan ? 'on' : ''}" data-dua></button>
       </div>
-      <div class="field">
-        <label>المدة بين الأذان والإقامة (دقيقة)</label>
-        <input class="input" type="number" min="1" max="60" data-min value="${state.settings.iqamaMinutes}">
+      <div class="card pad" style="background:var(--surface-2)">
+        <p class="small" style="font-family:var(--font-quran);font-size:16px;line-height:1.9">${esc(DUA_AFTER_ADHAN)}</p>
       </div>
-      <div class="field">
-        <label>نص الإقامة</label>
-        <div class="row wrap-gap" style="gap:6px">
-          ${IQAMA_TEXTS.map((t) => `<button class="chip ${state.settings.iqamaText === t.id ? 'on' : ''}" data-txt="${t.id}">${esc(t.name)}</button>`).join('')}
-        </div>
-      </div>
-      <div class="field">
-        <label>رابط صوت الإقامة (اختياري)</label>
-        <input class="input" dir="ltr" placeholder="https://…/iqama.mp3" data-url value="${esc(state.settings.iqamaUrl || '')}">
-        <span class="tiny muted">بدون رابط: تظهر نغمة قصيرة ونص الإقامة على الشاشة.</span>
-      </div>
-      <button class="btn btn-primary btn-block" data-save>حفظ</button>
     </div>`);
-    const sh = sheet('الإقامة', body);
-    body.querySelector('[data-on]').addEventListener('click', (e) => {
-      setSetting('iqamaOn', !state.settings.iqamaOn);
-      e.currentTarget.classList.toggle('on', state.settings.iqamaOn);
-    });
-    body.querySelectorAll('[data-txt]').forEach((b) => b.addEventListener('click', () => {
-      setSetting('iqamaText', b.dataset.txt);
-      body.querySelectorAll('[data-txt]').forEach((x) => x.classList.toggle('on', x === b));
-    }));
-    body.querySelector('[data-save]').addEventListener('click', () => {
-      setSetting('iqamaMinutes', Math.min(60, Math.max(1, Number(body.querySelector('[data-min]').value) || 10)));
-      setSetting('iqamaUrl', body.querySelector('[data-url]').value.trim());
-      sh.close();
-      draw();
-      toast('تم حفظ إعدادات الإقامة');
+    const sh = sheet('الأذان والإقامة', body);
+    const rowsEl = body.querySelector('[data-rows]');
+
+    const drawRows = () => {
+      rowsEl.innerHTML = PRAYERS.filter((p) => p.id !== 'sunrise').map((p) => {
+        const cfg = adhanFor(p.id);
+        const mz = names.get(cfg.adhanId) || 'الافتراضي';
+        return `<button class="cat-card" style="margin-bottom:8px;width:100%;text-align:start" data-p="${p.id}">
+          <span class="cat-ic">${icon(p.icon, 'icon icon-sm')}</span>
+          <span class="grow col" style="gap:0">
+            <span class="strong" style="font-size:13.5px">${p.name}</span>
+            <span class="small muted">${esc(mz)} • إقامة بعد ${ar(cfg.iqamaMinutes)} د${cfg.preOn ? ` • تنبيه قبل ${ar(cfg.preMinutes)} د` : ''}</span>
+          </span>
+          ${icon('chevron-left', 'icon icon-sm')}
+        </button>`;
+      }).join('');
+      rowsEl.querySelectorAll('[data-p]').forEach((b) => {
+        b.addEventListener('click', () => prayerAdhanSheet(b.dataset.p, list, () => { drawRows(); }));
+      });
+    };
+    drawRows();
+
+    body.querySelector('[data-dua]').addEventListener('click', (e) => {
+      setSetting('duaAfterAdhan', !state.settings.duaAfterAdhan);
+      e.currentTarget.classList.toggle('on', state.settings.duaAfterAdhan);
     });
   }
 
-  async function adhanSettings() {
-    const list = await loadAdhanList();
-    const selected = state.settings.adhanId;
+  function prayerAdhanSheet(prayerId, list, onChange) {
+    const p = PRAYERS.find((x) => x.id === prayerId);
+    const cfg = adhanFor(prayerId);
     const body = h(`<div class="col" style="gap:14px">
-      <div>
-        <p class="small strong" style="margin-bottom:8px">اختر المؤذن</p>
-        <div data-lib style="max-height:38vh;overflow:auto"></div>
-      </div>
       <div class="field">
-        <label>أو ضع رابط أذان تفضّله</label>
-        <input class="input" dir="ltr" placeholder="https://…/adhan.mp3" data-url value="${esc(state.settings.adhanUrl || '')}">
+        <label>مؤذن صلاة ${p.name}</label>
+        <div class="select-wrap">
+          <select class="select" data-muezzin>
+            <option value="">الافتراضي (${esc((list.find((x) => x.id === state.settings.adhanId) || {}).name || '')})</option>
+            ${list.map((x) => `<option value="${x.id}" ${cfg.adhanId === x.id && cfg.custom ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-play style="margin-top:8px">${icon('play', 'icon icon-sm')} عيّنة</button>
       </div>
+
       <div class="field">
-        <label>أو اختر ملف صوت من جهازك</label>
-        <input class="input" type="file" accept="audio/*" data-file>
-        <span class="tiny muted">الملف يبقى صالحاً لهذه الجلسة فقط؛ الرابط أفضل للحفظ الدائم.</span>
+        <label>المدة بين الأذان والإقامة (دقيقة)</label>
+        <input class="input" type="number" min="1" max="60" data-min value="${cfg.iqamaMinutes}">
       </div>
+
       <div class="field">
-        <label>الأذان لصلاة</label>
+        <label>نص الإقامة</label>
         <div class="row wrap-gap" style="gap:6px">
-          ${['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((id) => {
-            const p = PRAYERS.find((x) => x.id === id);
-            const on = state.settings.adhanPrayers.includes(id);
-            return `<button class="chip ${on ? 'on' : ''}" data-p="${id}">${p.name}</button>`;
-          }).join('')}
+          ${IQAMA_TEXTS.map((t) => `<button class="chip ${cfg.iqamaText === t.id ? 'on' : ''}" data-txt="${t.id}">${esc(t.name)}</button>`).join('')}
         </div>
       </div>
+
+      <div class="setting-row" style="border:0;padding:0">
+        <div class="sr-body"><div class="sr-title">تنبيه قبل الأذان</div>
+        <div class="sr-sub">«اقتربت صلاة ${p.name}»</div></div>
+        <button class="switch ${cfg.preOn ? 'on' : ''}" data-pre></button>
+      </div>
+
+      <div class="field">
+        <label>قبل الأذان بـ</label>
+        <div class="row wrap-gap" style="gap:6px">
+          ${[5, 10, 15, 20, 30].map((n) => `<button class="chip ${cfg.preMinutes === n ? 'on' : ''}" data-premin="${n}">${ar(n)} دقيقة</button>`).join('')}
+        </div>
+      </div>
+
       <button class="btn btn-primary btn-block" data-save>حفظ</button>
     </div>`);
-    const sh = sheet('صوت الأذان', body);
+    const sh = sheet('صلاة ' + p.name, body);
+    let chosen = { adhanId: cfg.custom ? cfg.adhanId : '', iqamaMinutes: cfg.iqamaMinutes, iqamaText: cfg.iqamaText, preOn: cfg.preOn, preMinutes: cfg.preMinutes };
 
-    const libEl = body.querySelector('[data-lib]');
-    const drawLib = () => {
-      libEl.innerHTML = '';
-      list.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'cat-card';
-        row.style.marginBottom = '8px';
-        row.style.cursor = 'pointer';
-        row.innerHTML = `<span class="cat-ic">${icon('volume', 'icon icon-sm')}</span>
-          <span class="grow col" style="gap:0">
-            <span class="strong" style="font-size:13px">${esc(item.name)}</span>
-            <span class="small muted">${esc(item.place || '')}</span>
-          </span>
-          ${selected === item.id ? icon('check', 'icon icon-sm') : ''}
-          <button class="icon-btn" data-play title="عيّنة">${icon('play', 'icon icon-sm')}</button>`;
-        row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-play]')) return;
-          setSetting('adhanId', item.id);
-          setSetting('adhanUrl', '');
-          drawLib();
-          toast('تم اختيار: ' + item.name);
-        });
-        row.querySelector('[data-play]').addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          const a = audio();
-          a.src = item.url;
-          a.volume = 0.9;
-          a.play().catch(() => toast('تعذر تشغيل العيّنة'));
-        });
-        libEl.appendChild(row);
-      });
-      if (!list.length) libEl.innerHTML = '<p class="small muted">تعذر تحميل المكتبة — يمكنك وضع رابط أو ملف.</p>';
-    };
-    drawLib();
-
-    body.querySelectorAll('[data-p]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const id = b.dataset.p;
-        const arr = new Set(state.settings.adhanPrayers);
-        if (arr.has(id)) arr.delete(id); else arr.add(id);
-        setSetting('adhanPrayers', [...arr]);
-        b.classList.toggle('on');
-      });
+    body.querySelector('[data-muezzin]').addEventListener('change', (e) => { chosen.adhanId = e.target.value; });
+    body.querySelectorAll('[data-txt]').forEach((b) => b.addEventListener('click', () => {
+      chosen.iqamaText = b.dataset.txt;
+      body.querySelectorAll('[data-txt]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    body.querySelector('[data-pre]').addEventListener('click', (e) => {
+      chosen.preOn = !chosen.preOn;
+      e.currentTarget.classList.toggle('on', chosen.preOn);
     });
-    body.querySelector('[data-file]').addEventListener('change', async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      setSetting('adhanUrl', URL.createObjectURL(f));
-      body.querySelector('[data-url]').value = setSetting ? '(ملف من الجهاز)' : '';
-      toast('تم اختيار الملف');
+    body.querySelectorAll('[data-premin]').forEach((b) => b.addEventListener('click', () => {
+      chosen.preMinutes = Number(b.dataset.premin);
+      body.querySelectorAll('[data-premin]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    body.querySelector('[data-play]').addEventListener('click', async () => {
+      const id = chosen.adhanId || state.settings.adhanId;
+      const item = list.find((x) => x.id === id);
+      if (!item) return;
+      const a = audio();
+      a.src = item.url;
+      a.volume = 0.9;
+      a.play().catch(() => toast('تعذر تشغيل العيّنة'));
     });
     body.querySelector('[data-save]').addEventListener('click', () => {
-      const val = body.querySelector('[data-url]').value.trim();
-      if (val && val !== '(ملف من الجهاز)') setSetting('adhanUrl', val);
+      const mins = Math.min(60, Math.max(1, Number(body.querySelector('[data-min]').value) || 10));
+      setAdhanFor(prayerId, {
+        adhanId: chosen.adhanId || '',
+        iqamaMinutes: mins,
+        iqamaText: chosen.iqamaText,
+        preOn: chosen.preOn,
+        preMinutes: chosen.preMinutes,
+      });
       sh.close();
-      toast('تم الحفظ');
+      onChange && onChange();
+      draw();
+      toast('تم حفظ إعدادات ' + p.name);
     });
+  }
+
+  function duaCard(now, times) {
+    if (!state.settings.duaAfterAdhan) return '';
+    for (const id of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+      const t = times[id];
+      if (!t) continue;
+      const diff = now - t;
+      if (diff >= 0 && diff < 20 * 60000) {
+        return `<div class="card pad" style="margin-top:14px">
+          <div class="row between" style="gap:8px;margin-bottom:8px">
+            <span class="small strong">دعاء بعد أذان ${esc(PRAYERS.find((x) => x.id === id).name)}</span>
+            <button class="icon-btn" data-dua-copy title="نسخ">${icon('copy', 'icon icon-sm')}</button>
+          </div>
+          <p style="font-family:var(--font-quran);font-size:17px;line-height:2">${esc(DUA_AFTER_ADHAN)}</p>
+        </div>`;
+      }
+    }
+    return '';
   }
 
   function iqamaBanner(now, times, np) {
     if (!state.settings.iqamaOn) return '';
-    const mins = Number(state.settings.iqamaMinutes) || 0;
+    activeIqamaPrayer = np.id;
     for (const id of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
       const t = times[id];
       if (!t) continue;
+      const mins = Number(adhanFor(id).iqamaMinutes) || 0;
       const iq = new Date(t.getTime() + mins * 60000);
       if (now >= t && now < iq) {
         const left = (iq - now) / 60000;
         const name = PRAYERS.find((x) => x.id === id)?.name || '';
+        activeIqamaPrayer = id;
         return `<div class="card pad" style="margin-top:14px;border-color:var(--gold);background:var(--gold-soft)">
           <div class="row between">
             <div class="col" style="gap:0">
@@ -344,14 +400,15 @@ export async function renderPrayer(el) {
             </div>
             <button class="btn btn-gold btn-sm" data-iqama-play>${icon('volume', 'icon icon-sm')} الإقامة</button>
           </div>
-          <p class="tiny muted" style="margin-top:8px">${esc(iqamaLines().join(' • '))}</p>
+          <p class="tiny muted" style="margin-top:8px">${esc(iqamaLinesFor(activeIqamaPrayer).join(' • '))}</p>
         </div>`;
       }
     }
     const nid = np.id;
     const nt = np.time;
-    const iq = new Date(nt.getTime() + mins * 60000);
-    return `<p class="small muted" style="margin-top:10px">الإقامة بعد الأذان بـ ${ar(mins)} دقيقة — ${esc(PRAYERS.find((p) => p.id === nid)?.name || '')} ${fmtTime(iq)}</p>`;
+    const nmins = Number(adhanFor(nid).iqamaMinutes) || 0;
+    const iq = new Date(nt.getTime() + nmins * 60000);
+    return `<p class="small muted" style="margin-top:10px">الإقامة بعد الأذان بـ ${ar(nmins)} دقيقة — ${esc(PRAYERS.find((p) => p.id === nid)?.name || '')} ${fmtTime(iq)}</p>`;
   }
 
   clearInterval(timer);
@@ -362,9 +419,9 @@ export async function renderPrayer(el) {
 const ADHAN_TIMEOUT = 15000;
 
 /** تشغيل صوت الأذان */
-export async function playAdhan(test = false) {
+export async function playAdhan(prayerId, test = false) {
   const a = audio();
-  const url = await currentAdhanUrl();
+  const url = await currentAdhanUrl(prayerId);
   if (url) {
     a.src = url;
     a.volume = 0.9;
@@ -377,10 +434,11 @@ export async function playAdhan(test = false) {
 }
 
 /** تشغيل الإقامة */
-export async function playIqama() {
+export async function playIqama(prayerId) {
   const a = audio();
-  if (state.settings.iqamaUrl) {
-    a.src = state.settings.iqamaUrl;
+  const cfg = adhanFor(prayerId);
+  if (cfg.iqamaUrl) {
+    a.src = cfg.iqamaUrl;
     a.volume = 0.95;
     a.play().catch(() => toast('تعذر تشغيل صوت الإقامة'));
     return;
@@ -388,7 +446,7 @@ export async function playIqama() {
   tone(false);
   toast('حان وقت الإقامة', 4000);
   if ('Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('بصيرة — الإقامة', { body: iqamaLines().join(' • '), icon: 'assets/icons/icon-192.png' }); } catch { /* تجاهل */ }
+    try { new Notification('بصيرة — الإقامة', { body: iqamaLinesFor(prayerId).join(' • '), icon: 'assets/icons/icon-192.png' }); } catch { /* تجاهل */ }
   }
 }
 

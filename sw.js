@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.3.0';
+const VERSION = 'baseera-v2.4.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 

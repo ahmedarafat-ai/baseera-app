@@ -477,6 +477,7 @@ async function render() {
 /* ====================== التنبيهات والأذان ====================== */
 let lastAdhanKey = '';
 let lastIqamaKey = '';
+let lastPreKey = '';
 let lastReminderDay = '';
 let lastSalawatAt = 0;
 
@@ -501,6 +502,28 @@ async function tickNotifications() {
     }
   }
 
+  // تنبيه قبل الأذان
+  {
+    const today = nextPrayer(new Date(now.getTime() - 86400000 / 2), city, method).today;
+    for (const id of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+      const t = today[id];
+      if (!t) continue;
+      const cfg = settingsScreens.adhanFor(id);
+      if (!cfg.preOn) continue;
+      const warnAt = new Date(t.getTime() - cfg.preMinutes * 60000);
+      const key = `${todayKey(now)}-pre-${id}`;
+      const diff = now - warnAt;
+      if (diff >= 0 && diff < 60000 && key !== lastPreKey) {
+        lastPreKey = key;
+        const p = PRAYERS.find((x) => x.id === id);
+        toast(`اقتربت صلاة ${p ? p.name : ''} — بعد ${cfg.preMinutes} دقيقة`, 5000);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification('بصيرة', { body: `اقتربت صلاة ${p ? p.name : ''}`, icon: 'assets/icons/icon-192.png' }); } catch { /* تجاهل */ }
+        }
+      }
+    }
+  }
+
   // الإقامة بعد الأذان
   if (state.settings.iqamaOn) {
     const mins = Number(state.settings.iqamaMinutes) || 0;
@@ -513,7 +536,7 @@ async function tickNotifications() {
       const diff = now - iq;
       if (diff >= 0 && diff < 60000 && key !== lastIqamaKey) {
         lastIqamaKey = key;
-        settingsScreens.playIqama();
+        settingsScreens.playIqama(id);
       }
     }
   }
@@ -546,7 +569,7 @@ async function tickNotifications() {
 
 function playAdhanNow(prayerId) {
   const p = PRAYERS.find((x) => x.id === prayerId);
-  settingsScreens.playAdhan();
+  settingsScreens.playAdhan(prayerId);
   toast(`حان وقت صلاة ${p ? p.name : ''} 🕌`, 4000);
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
