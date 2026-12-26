@@ -408,8 +408,14 @@ async function pickText(kind, onPick) {
     });
     show('');
   } else if (kind === 'hadith') {
-    const lib = await fetch(new URL('data/library.json', document.baseURI).href).then((r) => r.json());
-    const entries = (lib.entries || []).filter((e) => e.type === 'read');
+    const idx = await fetch(new URL('data/library/index.json', document.baseURI).href).then((r) => r.json());
+    const entries = [];
+    for (const e of (idx.entries || []).filter((x) => x.file)) {
+      try {
+        const book = await fetch(new URL(e.file, document.baseURI).href).then((r) => r.json());
+        entries.push({ title: e.title, items: book.items || [] });
+      } catch { /* تجاهل */ }
+    }
     const body = h(`<div class="col" style="gap:10px;max-height:60vh;overflow:auto">
       ${entries.flatMap((e) => (e.items || []).slice(0, 20).map((it) => `<button class="card pad" data-t="${esc(it.text.slice(0, 300))}" style="margin:0;text-align:start">
         <p class="small" style="margin:0;line-height:1.9">${esc(it.text.slice(0, 160))}${it.text.length > 160 ? '…' : ''}</p>

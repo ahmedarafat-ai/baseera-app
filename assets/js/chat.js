@@ -6,6 +6,7 @@ import { searchAdhkar } from './adhkar.js';
 import { esc, icon, richText, copy, toast, h, sheet } from './ui.js';
 import { go } from './router.js';
 import { t, G } from './gender.js';
+import { bestTopic, searchItems, tokenize } from './kb-match.js';
 
 const ROOT = new URL('../../', import.meta.url);
 const CHAT_KEY = 'baseera.chat.v1';
@@ -36,36 +37,17 @@ async function localAnswer(query) {
   const tokens = normQuery(text);
   const kbData = await loadKB();
 
-  // ١) مطابقة موضوعية في قاعدة المعرفة
-  let best = null;
-  let bestScore = 0;
-  for (const t of kbData.topics) {
-    const kws = t.keywords.split(/\s+/).map((w) => bare(w));
-    let score = 0;
-    for (const tok of tokens) {
-      for (const k of kws) {
-        if (!k) continue;
-        if (k === tok || k.includes(tok) || tok.includes(k)) { score += 2; break; }
-      }
-    }
-    if (text.includes(t.title.split(' ')[0])) score += 1;
-    if (score > bestScore) { bestScore = score; best = t; }
-  }
-
-  if (best && bestScore >= 2) {
+  // ١) مطابقة موضوعية في قاعدة المعرفة (بتتسامح في التشكيل والصيغة الدارجة)
+  const hit = bestTopic(kbData.topics, text);
+  if (hit) {
+    const best = hit.topic;
     const ayahs = [];
-    for (const [s, a] of best.ayahs.slice(0, 3)) {
-      const surah = await getSurah(s);
+    for (const [s2, a] of (best.ayahs || []).slice(0, 3)) {
+      const surah = await getSurah(s2);
       const ay = surah.ayahs.find((x) => x.n === a);
-      if (ay) ayahs.push({ s, a, name: surah.name, text: ay.t, taf: ay.f });
+      if (ay) ayahs.push({ s: s2, a, name: surah.name, text: ay.t, taf: ay.f });
     }
-    return {
-      kind: 'topic',
-      title: best.title,
-      ayahs,
-      advice: best.advice,
-      source: 'محلي',
-    };
+    return { kind: 'topic', title: best.title, ayahs, advice: best.advice, source: 'محلي' };
   }
 
   // ٢) بحث لغوي في المصحف
@@ -86,8 +68,49 @@ async function localAnswer(query) {
   const adh = await searchAdhkar(text);
   if (adh.length) return { kind: 'adhkar', items: adh, source: 'محلي' };
 
-  // ٤) لا نتيجة
+  // ٤) بحث في المكتبة (الكتب الصغيرة المحمّلة + أي كتاب محفوظ على الجهاز)
+  const found = await searchLibrary(text);
+  if (found.length) return { kind: 'hadith', items: found, source: 'المكتبة' };
+
+  // ٥) لا نتيجة
   return { kind: 'fallback', source: 'محلي' };
+}
+
+/* ---------- بحث في المكتبة ---------- */
+let libCache = null;
+
+async function libraryItems() {
+  if (libCache) return libCache;
+  const out = [];
+  try {
+    const idx = await fetch(new URL('data/library/index.json', ROOT)).then((r) => r.json());
+    const bundled = (idx.entries || []).filter((e) => e.file);
+    for (const e of bundled) {
+      const book = await fetch(new URL(e.file, ROOT)).then((r) => r.json());
+      (book.items || []).forEach((it) => out.push({ book: e.title, bookId: e.id, n: it.n, text: it.text }));
+    }
+    // أي كتاب كبير محفوظ على الجهاز من قراءته السابقة
+    if ('caches' in window) {
+      const cache = await caches.open('baseera-library-v1');
+      const remote = (idx.entries || []).filter((e) => e.remote);
+      for (const e of remote) {
+        const hit = await cache.match(e.remote);
+        if (!hit) continue;
+        try {
+          const book = await hit.json();
+          (book.items || []).forEach((it) => out.push({ book: e.title, bookId: e.id, n: it.n, text: it.text }));
+        } catch { /* تجاهل */ }
+      }
+    }
+  } catch { /* تجاهل */ }
+  libCache = out;
+  return out;
+}
+
+async function searchLibrary(query) {
+  const items = await libraryItems();
+  if (!items.length) return [];
+  return searchItems(items, query, 3);
 }
 
 /* ---------- خدمة خارجية (اختيارية) ---------- */
@@ -140,12 +163,21 @@ function answerToHTML(ans) {
         <span class="src-line">${esc(i.cat)}</span>
       </div>`).join('')}`;
   }
+  if (ans.kind === 'hadith') {
+    return `<div>لقيت ده في المكتبة:</div>
+      ${ans.items.map((i) => `<div style="margin:10px 0">
+        <div class="small" style="line-height:1.9">${esc(i.text.slice(0, 420))}${i.text.length > 420 ? '…' : ''}</div>
+        <span class="src-line">${esc(i.book)} • حديث ${ar(i.n)}</span>
+      </div>`).join('')}
+      <div class="small muted" style="margin-top:6px">للقراءة كاملة: المكتبة ← ${esc(ans.items[0].book)}</div>`;
+  }
   if (ans.kind === 'remote') {
     return richText(ans.text);
   }
-  return `<div>لم أجد إجابة مباشرة. ${t('جرّب', 'جرّبي')} كلمة أوضح، مثل:</div>
-    <div style="margin-top:6px">• الصبر • الرزق • القلق • التوبة • بر الوالدين • العلم • الشفاء</div>
-    <div style="margin-top:8px" class="small muted">أو ${t('اسأل', 'اسألي')} عن كلمة داخل المصحف مثل «الوسواس» أو «المتقين».</div>`;
+  return `<div>مفيش نص قريب من كلامك في المصحف ولا الأذكار ولا المكتبة.</div>
+    <div style="margin-top:8px" class="small">${t('جرّب', 'جرّبي')} تكتب الموضوع بكلمة واحدة أوضح، زي:</div>
+    <div style="margin-top:6px">• الصبر • الرزق • القلق • الغضب • التوبة • بر الوالدين • الامتحان • الشفاء</div>
+    <div style="margin-top:8px" class="small muted">ولو سؤالك شخصي («إزاي أتعامل مع كذا») ده محتاج مساعد بيفهم كلام حر — وده هيشتغل لما السيرفر يرجع.</div>`;
 }
 
 export async function renderChat(el) {
