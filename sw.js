@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.6.0';
+const VERSION = 'baseera-v2.8.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -37,6 +37,9 @@ const SHELL_FILES = [
   'assets/js/library.js',
   'assets/js/header.js',
   'assets/js/alarm.js',
+  'assets/js/sync.js',
+  'assets/js/tasmee3.js',
+  'assets/js/tasmee3-compare.js',
   'assets/vendor/mp4-muxer.mjs',
   'assets/fonts/cairo-arabic.woff2',
   'assets/fonts/cairo-latin.woff2',

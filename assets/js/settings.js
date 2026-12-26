@@ -2,6 +2,7 @@
 
 import { state, setSetting, save, resetAll, addPoints, touchStreak } from './store.js';
 import { chime } from './alarm.js';
+import { openAccountSheet, isSignedIn, account } from './sync.js';
 import { t } from './gender.js';
 import { CITIES, METHODS, PRAYERS, cityById, methodById, prayerTimes, nextPrayer, hijriDate, weekdayAr, qiblaBearing, distanceToKaaba } from './prayer.js';
 import { getReciters } from './quran.js';
@@ -667,6 +668,7 @@ export function renderTasbih(el) {
 /* ====================== المزيد ====================== */
 export function renderMore(el) {
   const items = [
+    { icon: 'volume', title: 'التسميع', sub: 'اقرأ بصوتك ونقارنها بالمصحف', to: '#/tasmee3' },
     { icon: 'calendar', title: 'التقويم الهجري', sub: 'الشهر الهجري والمناسبات', to: '#/hijri' },
     { icon: 'mosque', title: 'المساجد القريبة', sub: 'من موقعك عبر OpenStreetMap', to: '#/mosques' },
     { icon: 'heart', title: 'كروت التهنئة وحالة واتساب', sub: 'اصنع كرتك بخطك وخلفيتك', to: '#/cards' },
@@ -692,6 +694,15 @@ export function renderMore(el) {
         <h1 class="page-title">المزيد</h1>
         <p class="page-sub">كل ما تحتاجه في مكان واحد</p>
       </div>
+      <button class="cat-card" data-account style="margin-bottom:8px">
+        <span class="cat-ic">${icon('shield', 'icon icon-sm')}</span>
+        <span class="grow col" style="gap:0">
+          <span class="strong" style="font-size:14px">${isSignedIn() ? 'حسابي — مزامنة' : 'حساب بصيرة (اختياري)'}</span>
+          <span class="small muted">${isSignedIn() ? esc(account().email) : 'سجّل دخول تقدّمك يوصلك على أي جهاز'}</span>
+        </span>
+        ${icon('chevron-left', 'icon icon-sm')}
+      </button>
+
       <div class="col" style="gap:8px;margin-top:6px">
         ${items.map((it) => `<button class="cat-card" data-to="${it.to}">
           <span class="cat-ic">${icon(it.icon, 'icon icon-sm')}</span>
@@ -705,6 +716,7 @@ export function renderMore(el) {
       <p class="tiny muted center" style="margin:22px 0">بصيرة — إصدار ٢.٠ • يعمل بدون إنترنت بعد أول فتح</p>
     </div>`;
   el.querySelectorAll('[data-to]').forEach((b) => b.addEventListener('click', () => go(b.dataset.to)));
+  el.querySelector('[data-account]')?.addEventListener('click', () => openAccountSheet());
 }
 
 /* ====================== الإعدادات ====================== */

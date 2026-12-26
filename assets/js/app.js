@@ -21,6 +21,8 @@ import { renderCards } from './cards.js';
 import { renderLibrary } from './library.js';
 import { mountHero } from './header.js';
 import { ringFajr, alarmEnabled, alarmRinging } from './alarm.js';
+import { schedulePush, isSignedIn } from './sync.js';
+import { renderTasmee3 } from './tasmee3.js';
 
 let heroStop = null;
 
@@ -171,6 +173,11 @@ async function renderHome(el) {
             <span class="q-ic">${icon('calendar', 'icon')}</span>
             <span class="q-title">التقويم الهجري</span>
             <span class="q-sub">الشهر والمناسبات</span>
+          </button>
+          <button class="quick" data-to="#/tasmee3">
+            <span class="q-ic">${icon('volume', 'icon')}</span>
+            <span class="q-title">التسميع</span>
+            <span class="q-sub">اقرأ بصوتك ونصحّح لك</span>
           </button>
         </div>
       </section>
@@ -484,6 +491,9 @@ async function render() {
       case 'hijri':
         renderHijri(view);
         break;
+      case 'tasmee3':
+        await renderTasmee3(view, { get: (k, d = '') => r.params.get(k) || d });
+        break;
       case 'mosques':
         renderMosques(view);
         break;
@@ -694,7 +704,10 @@ function init() {
   preloadAudioMeta().catch(() => {});
   setRenderer(render);
   window.addEventListener('hashchange', render);
-  subscribe(() => { /* الحالة تُقرأ عند الرسم */ });
+  subscribe(() => {
+    /* الحالة تُقرأ عند الرسم، والمزامنة بتحصل في الخلفية لو فيه حساب */
+    try { schedulePush(); } catch { /* تجاهل */ }
+  });
   render();
   registerSW();
   setInterval(tickNotifications, 30000);
