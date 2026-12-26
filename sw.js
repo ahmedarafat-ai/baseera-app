@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.9.5';
+const VERSION = 'baseera-v2.9.6';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -40,6 +40,8 @@ const SHELL_FILES = [
   'assets/js/sync.js',
   'assets/js/tasmee3.js',
   'assets/js/tasmee3-compare.js',
+  'assets/js/tasmee3-voice.js',
+  'assets/js/fasting.js',
   'assets/js/kb-match.js',
   'assets/vendor/mp4-muxer.mjs',
   'assets/fonts/cairo-arabic.woff2',
@@ -78,6 +80,7 @@ const DATA_FILES = [
   'data/library/nawawi.json',
   'data/library/qudsi.json',
   'data/library/dehlawi.json',
+  'data/fasting.json',
   'data/photos.json',
   'assets/photos/haram-1.jpg',
   'assets/photos/haram-2.jpg',
