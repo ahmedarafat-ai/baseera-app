@@ -20,9 +20,10 @@ import { renderProfile } from './profile.js';
 import { renderCards } from './cards.js';
 import { renderLibrary } from './library.js';
 import { mountHero } from './header.js';
-import { ringFajr, alarmEnabled, alarmRinging } from './alarm.js';
+import { ringFajr, alarmEnabled, alarmRinging, alarmDayOk } from './alarm.js';
 import { schedulePush, isSignedIn } from './sync.js';
 import { renderTasmee3 } from './tasmee3.js';
+import { renderFasting } from './fasting.js';
 
 let heroStop = null;
 
@@ -400,7 +401,7 @@ const NAV_MAP = {
   studio: 'studio', games: 'games', chat: 'chat', more: 'more',
   prayer: 'more', qibla: 'more', tasbih: 'more', adhkar: 'more',
   bookmarks: 'more', settings: 'more', about: 'more',
-  tracker: 'more', khatma: 'more', names: 'more', gallery: 'more',
+  tracker: 'more', khatma: 'more', names: 'more', gallery: 'more', fasting: 'more',
 };
 
 function setActiveTab(name) {
@@ -491,6 +492,9 @@ async function render() {
       case 'hijri':
         renderHijri(view);
         break;
+      case 'fasting':
+        await renderFasting(view);
+        break;
       case 'tasmee3':
         await renderTasmee3(view, { get: (k, d = '') => r.params.get(k) || d });
         break;
@@ -573,7 +577,7 @@ async function tickNotifications() {
   }
 
   // منبه الفجر
-  if (alarmEnabled() && !alarmRinging()) {
+  if (alarmEnabled() && alarmDayOk(new Date().getDay()) && !alarmRinging()) {
     const today = state.settings ? nextPrayer(new Date(now.getTime() - 86400000 / 2), city, method).today : null;
     const t = today && today.fajr;
     if (t) {

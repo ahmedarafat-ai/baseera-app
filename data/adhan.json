@@ -1,5 +1,5 @@
 {
- "note": "تسجيلات أذان بروابط مباشرة من archive.org. كل تسجيل مذكور معه ترخيصه ورابط مصدره. التسجيلات المُعلَّمة بـ«غير معلن في المصدر» هي تسجيلات لمشاهير القراء والمؤذنين رفعها مستخدمون ولم يعلن رافعها ترخيصاً — التطبيق يعرض حالتها بصراحة، ويمكن استبدالها أو حذفها بأمر من المستخدم.",
+ "note": "تسجيلات أذان بروابط مباشرة من archive.org. كل تسجيل مذكور معه ترخيصه ورابط مصدره، وكل التسجيلات هنا بترخيص معلن (ملكية عامة أو CC0 أو CC BY أو CC BY-SA).",
  "licenceNote": "التسجيلات المرخّصة بملكية عامة أو CC0 أو CC BY يمكن إعادة توزيعها مع ذكر المصدر. تسجيلات CC BY-SA تتطلب ذكر المصدر.",
  "adhan": [
   {
@@ -123,15 +123,6 @@
    "place": "المدينة المنورة"
   },
   {
-   "id": "fajr_short",
-   "name": "أذان الفجر (مختصر)",
-   "kind": "fajr",
-   "url": "https://archive.org/download/fajr-athan/Fajr1.mp3",
-   "licence": "CC0 1.0 — إهداء للملكية العامة",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://archive.org/details/fajr-athan"
-  },
-  {
    "id": "makkah_short",
    "name": "أذان مكة (مختصر)",
    "kind": "general",
@@ -140,24 +131,6 @@
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source": "https://archive.org/details/MakkahAzan_20171111",
    "place": "مكة المكرمة"
-  },
-  {
-   "id": "jumua1",
-   "name": "أذان الجمعة (١)",
-   "kind": "jumua",
-   "url": "https://archive.org/download/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed/ICR_Friday_Prayer_1st_Adhan_17th_May_2024_9th_Dhul_Qadah_1445_by_Asim_Javed.mp3",
-   "licence": "CC0 1.0 — إهداء للملكية العامة",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed"
-  },
-  {
-   "id": "jumua2",
-   "name": "أذان الجمعة (٢)",
-   "kind": "jumua",
-   "url": "https://archive.org/download/icr-friday-prayer-2nd-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed/ICR_Friday_Prayer_2nd_Adhan_17th_May_2024_9th_Dhul_Qadah_1445_by_Asim_Javed.mp3",
-   "licence": "CC0 1.0 — إهداء للملكية العامة",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://archive.org/details/icr-friday-prayer-2nd-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed"
   },
   {
    "id": "fes",
@@ -350,76 +323,6 @@
    "place": "الإمارات"
   },
   {
-   "id": "haram_fajr",
-   "name": "أذان الحرم المكي — الفجر",
-   "place": "مكة المكرمة",
-   "kind": "fajr",
-   "url": "https://archive.org/download/AlharamAlmakki_20150711_0339/AdhanAlfajr24-9-1436.mp3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/AlharamAlmakki_20150711_0339"
-  },
-  {
-   "id": "haram_dhuhr",
-   "name": "أذان الحرم المكي — الظهر",
-   "place": "مكة المكرمة",
-   "kind": "general",
-   "url": "https://archive.org/download/AlharamAlmakki_20150622_1642/AdhanAldouhur5-9-1436.mp3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/AlharamAlmakki_20150622_1642"
-  },
-  {
-   "id": "haram_jumua",
-   "name": "أذان الحرم المكي — الجمعة",
-   "place": "مكة المكرمة",
-   "kind": "general",
-   "url": "https://archive.org/download/AlharamAlmakki_20150605_1049/AdhanAljumaa218-8-1436.mp3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/AlharamAlmakki_20150605_1049"
-  },
-  {
-   "id": "nahas",
-   "name": "أذان أحمد نحاس",
-   "place": "الحرم المكي",
-   "kind": "general",
-   "url": "https://archive.org/download/isha_azan_makkah_23-12-2011/isha_azan_makkah_23-12-2011.MP3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/isha_azan_makkah_23-12-2011"
-  },
-  {
-   "id": "madinah",
-   "name": "أذان المدينة المنورة (محمود كلداري)",
-   "place": "المدينة المنورة",
-   "kind": "general",
-   "url": "https://archive.org/download/y_255/%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D9%83%D9%84%D8%AF%D8%A7%D8%B1%D9%8A%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9.mp3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/y_255"
-  },
-  {
-   "id": "masri",
-   "name": "أذان مصري (مقام)",
-   "place": "مصر",
-   "kind": "general",
-   "url": "https://archive.org/download/a_321/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%85%D9%82%D8%A7%D9%85%20%D9%85%D8%B5%D8%B1%D9%8A.mp3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/a_321"
-  },
-  {
-   "id": "tobar",
-   "name": "أذان الفجر — الشيخ نصر الدين طوبار",
-   "place": "مصر",
-   "kind": "fajr",
-   "url": "https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3",
-   "licence": "غير معلن في المصدر",
-   "licenceUrl": "",
-   "source": "https://archive.org/details/20210125_20210125_1047"
-  },
-  {
    "id": "ghoriri",
    "name": "أذان — الشيخ عبد الله الغريري",
    "place": "السعودية",
@@ -448,6 +351,76 @@
    "source": "https://archive.org/details/abdulmajid-al-suraihi-hayya-ala-salah-adhan-clip",
    "licence": "ملكية عامة — Public Domain Mark 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  {
+   "id": "haram_fajr",
+   "name": "أذان الحرم المكي — الفجر",
+   "place": "الحرم المكي",
+   "kind": "fajr",
+   "url": "https://archive.org/download/AlharamAlmakki_20150711_0339/AdhanAlfajr24-9-1436.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/AlharamAlmakki_20150711_0339"
+  },
+  {
+   "id": "haram_dhuhr",
+   "name": "أذان الحرم المكي — الظهر",
+   "place": "الحرم المكي",
+   "kind": "dhuhr",
+   "url": "https://archive.org/download/AlharamAlmakki_20150622_1642/AdhanAldouhur5-9-1436.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/AlharamAlmakki_20150622_1642"
+  },
+  {
+   "id": "haram_jumua",
+   "name": "أذان الحرم المكي — الجمعة",
+   "place": "الحرم المكي",
+   "kind": "jumua",
+   "url": "https://archive.org/download/AlharamAlmakki_20150605_1049/AdhanAljumaa218-8-1436.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/AlharamAlmakki_20150605_1049"
+  },
+  {
+   "id": "nahas",
+   "name": "أذان أحمد نحاس",
+   "place": "مكة المكرمة",
+   "kind": "any",
+   "url": "https://archive.org/download/isha_azan_makkah_23-12-2011/isha_azan_makkah_23-12-2011.MP3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/isha_azan_makkah_23-12-2011"
+  },
+  {
+   "id": "madinah",
+   "name": "أذان المدينة المنورة (محمود كلداري)",
+   "place": "المدينة المنورة",
+   "kind": "any",
+   "url": "https://archive.org/download/y_255/%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D9%83%D9%84%D8%AF%D8%A7%D8%B1%D9%8A%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/y_255"
+  },
+  {
+   "id": "masri",
+   "name": "أذان مصري (مقام)",
+   "place": "مصر",
+   "kind": "any",
+   "url": "https://archive.org/download/a_321/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%85%D9%82%D8%A7%D9%85%20%D9%85%D8%B5%D8%B1%D9%8A.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/a_321"
+  },
+  {
+   "id": "tobar",
+   "name": "أذان الفجر — الشيخ نصر الدين طوبار",
+   "place": "مصر",
+   "kind": "fajr",
+   "url": "https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/20210125_20210125_1047"
   },
   {
    "id": "dosari",

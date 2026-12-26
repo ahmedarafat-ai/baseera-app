@@ -862,10 +862,38 @@ html[data-theme='dark'] .send-btn { color: #04231a; }
 .alarm-title { font-size: 22px; font-weight: 800; margin: 14px 0 6px; }
 .alarm-sub { font-size: 13.5px; color: rgba(244,248,245,.82); line-height: 1.8; }
 .alarm-note { font-size: 11.5px; color: rgba(244,248,245,.6); margin: 12px 0 18px; line-height: 1.7; }
+.alarm-q { margin: 14px 0 6px; background: rgba(255,255,255,.06); border-radius: 16px; padding: 12px; }
+.alarm-q-count { font-size: 11px; color: rgba(230,201,136,.9); margin-bottom: 6px; }
+.alarm-q-text { font-size: 15px; font-weight: 700; line-height: 1.8; margin-bottom: 10px; }
+.alarm-opts { display: grid; gap: 8px; }
+.alarm-opt {
+  padding: 11px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.6;
+  background: rgba(255,255,255,.1); color: #f4f8f5; border: 1px solid rgba(255,255,255,.14);
+  transition: background .15s, border-color .15s;
+}
+.alarm-opt:active { transform: scale(.99); }
+.alarm-opt.bad { background: rgba(200,60,50,.35); border-color: rgba(255,120,110,.6); }
+.alarm-done { font-size: 14px; color: #e6c988; padding: 10px 0; }
+.alarm-box .btn[disabled] { opacity: .5; }
 @keyframes alarmPulse {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(230,201,136,.35); }
   50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(230,201,136,0); }
 }
+
+.set-head {
+  background: var(--brand); color: #fff; border-radius: 12px;
+  padding: 8px 12px; font-size: 13px; font-weight: 800; margin-top: 4px;
+}
+.fast-head { text-align: center; }
+.fast-pill { display: inline-block; background: var(--brand); color: #fff; border-radius: 99px; padding: 5px 14px; font-size: 12.5px; font-weight: 700; }
+.fast-day { font-size: 17px; font-weight: 800; margin: 12px 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.fast-count { display: inline-block; border: 1.5px solid var(--gold); color: var(--gold); border-radius: 99px; padding: 4px 12px; font-size: 12px; }
+.fast-title { font-size: 14.5px; font-weight: 800; margin-bottom: 8px; }
+.fast-body { font-size: 13.5px; line-height: 1.95; color: var(--text-2); }
+.fast-item { padding: 10px 0; border-top: 1px dashed var(--line); }
+.fast-item:first-of-type { border-top: 0; }
+.fast-text { font-size: 14px; line-height: 1.95; }
+.fast-src { display: inline-block; margin-top: 6px; font-size: 11px; color: var(--gold); font-weight: 700; }
 
 /* شريط تقدّم بسيط */
 .bar { height: 8px; border-radius: 99px; overflow: hidden; display: block; }
