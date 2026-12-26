@@ -3,6 +3,8 @@
 import { go } from './router.js';
 import { esc, icon, ar, toast, h, download } from './ui.js';
 import { drawBackground, BACKGROUNDS, W, H } from './studio-scene.js';
+import { CURATED, openCuratedCard, drawCard } from './cards.js';
+import { state } from './store.js';
 
 const LICENCE = 'كل الخلفيات مرسومة برمجياً داخل التطبيق (Canvas) ولا تستخدم أي صورة من أي مصدر خارجي — حرة الاستخدام والتعديل بلا قيود ولا نسبة.';
 
@@ -17,7 +19,20 @@ export async function renderGallery(el) {
         </div>
       </div>
 
-      <div class="bg-grid" data-grid style="margin-top:14px;grid-template-columns:repeat(3,1fr)"></div>
+      <div class="row" style="gap:8px;margin-top:14px">
+        <button class="btn btn-primary grow" data-make>${icon('sparkles', 'icon icon-sm')} اصنع كرتك</button>
+        <button class="btn btn-ghost" data-cards>${icon('image', 'icon icon-sm')} حالة واتساب</button>
+      </div>
+
+      <div class="section" style="margin-top:18px">
+        <div class="section-head"><span class="section-title">${icon('heart', 'icon')} كروت جاهزة</span></div>
+        <div class="card-grid" data-cards-grid></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><span class="section-title">${icon('image', 'icon')} خلفيات</span></div>
+        <div class="bg-grid" data-grid style="grid-template-columns:repeat(3,1fr)"></div>
+      </div>
 
       <div class="card pad" style="margin-top:16px">
         <div class="row" style="gap:8px;align-items:flex-start">
@@ -32,6 +47,29 @@ export async function renderGallery(el) {
 
   const grid = el.querySelector('[data-grid]');
   el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
+  el.querySelector('[data-make]').addEventListener('click', () => go('#/cards'));
+  el.querySelector('[data-cards]').addEventListener('click', () => go('#/cards'));
+
+  // الكروت الجاهزة
+  const cardsGrid = el.querySelector('[data-cards-grid]');
+  CURATED.forEach((card) => {
+    const item = document.createElement('button');
+    item.className = 'card-thumb';
+    const c = document.createElement('canvas');
+    c.width = 132; c.height = 234;
+    const cx = c.getContext('2d');
+    cx.scale(132 / W, 234 / H);
+    drawCard(cx, card);
+    item.appendChild(c);
+    if ((state.cardFavs || []).includes(card.id)) {
+      const heart = document.createElement('span');
+      heart.className = 'card-fav';
+      heart.innerHTML = '<svg class="icon icon-sm"><use href="#i-heart"/></svg>';
+      item.appendChild(heart);
+    }
+    item.addEventListener('click', () => openCuratedCard(card));
+    cardsGrid.appendChild(item);
+  });
 
   // نرسم كل خلفية مرة واحدة على canvas مصغّر
   BACKGROUNDS.forEach((bg) => {

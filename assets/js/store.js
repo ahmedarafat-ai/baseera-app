@@ -44,6 +44,10 @@ const DEFAULTS = {
   tracker: {},
   khatma: { juz: [], target: '', start: '' },
   namesFav: [],
+  cardFavs: [],
+  stats: { games: 0, cards: 0, adhkar: 0 },
+  awards: {},
+  alarm: { on: false },
   tasbih: { count: 0, target: 33, phrase: 0, total: 0 },
   onboarded: false,
   createdAt: Date.now(),
@@ -164,7 +168,43 @@ export function toggleBookmark(s, a) {
 
 export function setLastRead(surah, ayah) {
   state.lastRead = { surah, ayah, at: Date.now() };
+  noteVerseRead(surah, ayah);
   save();
+}
+
+/* ---------- إحصاءات ونقاط ---------- */
+/** يسجّل أقصى آية وصل إليها المستخدم في كل سورة */
+export function noteVerseRead(surah, ayah) {
+  state.stats.verses = state.stats.verses || {};
+  const cur = state.stats.verses[surah] || 0;
+  if (ayah > cur) state.stats.verses[surah] = ayah;
+}
+
+/** مجموع الآيات التي وصل إليها المستخدم */
+export function versesRead() {
+  const v = (state.stats && state.stats.verses) || {};
+  return Object.values(v).reduce((n, x) => n + (Number(x) || 0), 0);
+}
+
+export function bumpStat(key, n = 1) {
+  state.stats = state.stats || {};
+  state.stats[key] = (state.stats[key] || 0) + n;
+  save();
+  return state.stats[key];
+}
+
+/**
+ * يمنح نقاطاً مرة واحدة لكل مفتاح (أو مرة في اليوم إن طُلب)
+ * @returns {number} النقاط الممنوحة فعلاً
+ */
+export function award(key, points, { once = '' } = {}) {
+  state.awards = state.awards || {};
+  const k = once === 'day' ? `${key}:${todayKey()}` : key;
+  if (state.awards[k]) return 0;
+  state.awards[k] = Date.now();
+  state.points = Math.max(0, (state.points || 0) + points);
+  save();
+  return points;
 }
 
 /* ---------- الأذكار ---------- */

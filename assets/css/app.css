@@ -338,7 +338,7 @@ html[dir='ltr'] .switch.on::after { transform: translateX(19px); }
 .hero {
   position: relative; overflow: hidden;
   margin-top: 16px; border-radius: var(--r-xl);
-  padding: 22px 20px 18px;
+  padding: 22px 20px 64px;
   color: #f4f8f5;
   background: radial-gradient(120% 120% at 85% 0%, #1a7d5e 0%, #0d5340 45%, #082e24 100%);
   box-shadow: var(--shadow-lg);
@@ -732,7 +732,9 @@ html[data-theme='dark'] .send-btn { color: #04231a; }
 @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 .empty { text-align: center; padding: 44px 20px; color: var(--muted); }
 .empty .icon { width: 44px; height: 44px; margin: 0 auto 12px; color: var(--line-strong); }
-.fade-in { animation: fadeIn .28s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fadeIn .28s ease-out; }
+}
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- سطح المكتب ---------- */
@@ -760,3 +762,111 @@ html[data-theme='dark'] .send-btn { color: #04231a; }
   .topbar, .tabbar, .a-actions, .reader-bar { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* ====================== ترويسة الرئيسية المرسومة ====================== */
+.hero-art {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%;
+  border-radius: inherit;
+  display: block;
+}
+.hero > *:not(.hero-art) { position: relative; z-index: 1; }
+.hero::after { z-index: 1; pointer-events: none; }
+.hero::after { opacity: .12; }
+
+/* ====================== التقويم الهجري ====================== */
+.cal-week {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px; margin: 14px 0 6px;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-align: center;
+}
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-cell {
+  position: relative; min-width: 0;
+  padding: 7px 0 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; border-radius: 11px; border: 1px solid transparent;
+  background: var(--surface-2, rgba(0,0,0,.03));
+  font-variant-numeric: tabular-nums;
+}
+.cal-cell.empty { background: transparent; }
+.cal-cell .cal-h { font-size: 14px; font-weight: 800; }
+.cal-cell .cal-g { font-size: 9.5px; color: var(--muted); }
+.cal-cell.friday .cal-h { color: var(--brand); }
+.cal-cell.has-event { background: var(--gold-soft, rgba(230,201,136,.18)); }
+.cal-cell.today {
+  border-color: var(--brand); background: var(--brand-soft);
+  box-shadow: 0 0 0 2px var(--brand-soft) inset;
+}
+.cal-cell .cal-dot {
+  position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--gold);
+}
+
+/* ====================== شريط الخلفيات والكروت ====================== */
+.bg-strip {
+  display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px;
+  scroll-snap-type: x mandatory;
+}
+.bg-mini {
+  flex: none; width: 66px; height: 117px; border-radius: 12px; overflow: hidden;
+  border: 2px solid transparent; padding: 0; background: #000;
+  scroll-snap-align: start;
+}
+.bg-mini.on { border-color: var(--gold); }
+.bg-mini canvas { width: 100%; height: 100%; display: block; }
+
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card-thumb {
+  position: relative; border-radius: 14px; overflow: hidden; padding: 0;
+  border: 1px solid var(--line); background: #000; line-height: 0;
+}
+.card-thumb canvas { width: 100%; height: auto; display: block; }
+.card-thumb .card-fav {
+  position: absolute; top: 6px; inset-inline-start: 6px;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(0,0,0,.45); color: var(--gold);
+}
+
+/* ====================== المكتبة ====================== */
+.lib-text {
+  font-family: var(--font-quran, 'Amiri', serif);
+  font-size: 18px; line-height: 2.1; text-align: justify;
+}
+
+/* ====================== منبه الفجر ====================== */
+.alarm-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center;
+  background: rgba(4, 20, 15, .92);
+  backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity .24s;
+  padding: 24px;
+}
+.alarm-overlay.open { opacity: 1; }
+.alarm-box {
+  width: 100%; max-width: 380px; text-align: center;
+  background: linear-gradient(160deg, #0b3d2e, #06231a);
+  border: 1px solid rgba(230, 201, 136, .35);
+  border-radius: 26px; padding: 28px 22px;
+  color: #f4f8f5; box-shadow: var(--shadow-lg, 0 20px 60px rgba(0,0,0,.5));
+}
+.alarm-ic {
+  display: inline-grid; place-items: center;
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(230, 201, 136, .16); color: #e6c988;
+  animation: alarmPulse 1.6s ease-in-out infinite;
+}
+.alarm-title { font-size: 22px; font-weight: 800; margin: 14px 0 6px; }
+.alarm-sub { font-size: 13.5px; color: rgba(244,248,245,.82); line-height: 1.8; }
+.alarm-note { font-size: 11.5px; color: rgba(244,248,245,.6); margin: 12px 0 18px; line-height: 1.7; }
+@keyframes alarmPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(230,201,136,.35); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(230,201,136,0); }
+}
+
+/* شريط تقدّم بسيط */
+.bar { height: 8px; border-radius: 99px; overflow: hidden; display: block; }
+.bar > span { display: block; height: 100%; border-radius: 99px; transition: width .3s; }

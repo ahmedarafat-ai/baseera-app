@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.4.0';
+const VERSION = 'baseera-v2.5.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -29,6 +29,14 @@ const SHELL_FILES = [
   'assets/js/settings.js',
   'assets/js/studio.js',
   'assets/js/studio-scene.js',
+  'assets/js/art-extra.js',
+  'assets/js/hijri.js',
+  'assets/js/mosques.js',
+  'assets/js/profile.js',
+  'assets/js/cards.js',
+  'assets/js/library.js',
+  'assets/js/header.js',
+  'assets/js/alarm.js',
   'assets/vendor/mp4-muxer.mjs',
   'assets/fonts/cairo-arabic.woff2',
   'assets/fonts/cairo-latin.woff2',
@@ -62,6 +70,7 @@ const DATA_FILES = [
   'data/reciters.json',
   'data/adhan.json',
   'data/names.json',
+  'data/library.json',
 ];
 
 self.addEventListener('install', (event) => {

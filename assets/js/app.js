@@ -14,6 +14,15 @@ import { G, isFemale, t as gt } from './gender.js';
 import { renderTracker, renderKhatma } from './worship.js';
 import { renderNames } from './names.js';
 import { renderGallery } from './gallery.js';
+import { renderHijri } from './hijri.js';
+import { renderMosques } from './mosques.js';
+import { renderProfile } from './profile.js';
+import { renderCards } from './cards.js';
+import { renderLibrary } from './library.js';
+import { mountHero } from './header.js';
+import { ringFajr, alarmEnabled, alarmRinging } from './alarm.js';
+
+let heroStop = null;
 
 /* ====================== المظهر ====================== */
 function applyTheme() {
@@ -88,6 +97,7 @@ async function renderHome(el) {
   el.innerHTML = `
     <div class="wrap fade-in">
       <section class="hero">
+        <canvas class="hero-art" data-hero aria-hidden="true"></canvas>
         <div class="hero-top">
           <div>
             <div class="hero-salam">${greet}${state.name ? '،' : ''}</div>
@@ -151,6 +161,16 @@ async function renderHome(el) {
             <span class="q-ic">${icon('chat', 'icon')}</span>
             <span class="q-title">المساعد الذكي</span>
             <span class="q-sub">اسأل عن أي موضوع</span>
+          </button>
+          <button class="quick" data-to="#/cards">
+            <span class="q-ic gold">${icon('image', 'icon')}</span>
+            <span class="q-title">كروت التهنئة</span>
+            <span class="q-sub">حالة واتساب جاهزة للنشر</span>
+          </button>
+          <button class="quick" data-to="#/hijri">
+            <span class="q-ic">${icon('calendar', 'icon')}</span>
+            <span class="q-title">التقويم الهجري</span>
+            <span class="q-sub">الشهر والمناسبات</span>
           </button>
         </div>
       </section>
@@ -396,6 +416,8 @@ async function render() {
     switch (r.name) {
       case 'home':
         await renderHome(view);
+        if (heroStop) { heroStop(); heroStop = null; }
+        heroStop = mountHero(view.querySelector('[data-hero]'));
         break;
       case 'quran':
         await reader.renderQuranList(view);
@@ -459,6 +481,21 @@ async function render() {
       case 'about':
         settingsScreens.renderAbout(view);
         break;
+      case 'hijri':
+        renderHijri(view);
+        break;
+      case 'mosques':
+        renderMosques(view);
+        break;
+      case 'profile':
+        renderProfile(view);
+        break;
+      case 'cards':
+        renderCards(view, { get: (k, d = '') => r.params.get(k) || d });
+        break;
+      case 'library':
+        await renderLibrary(view);
+        break;
       default:
         await renderHome(view);
     }
@@ -478,6 +515,7 @@ async function render() {
 let lastAdhanKey = '';
 let lastIqamaKey = '';
 let lastPreKey = '';
+let lastAlarmKey = '';
 let lastReminderDay = '';
 let lastSalawatAt = 0;
 
@@ -520,6 +558,20 @@ async function tickNotifications() {
         if ('Notification' in window && Notification.permission === 'granted') {
           try { new Notification('بصيرة', { body: `اقتربت صلاة ${p ? p.name : ''}`, icon: 'assets/icons/icon-192.png' }); } catch { /* تجاهل */ }
         }
+      }
+    }
+  }
+
+  // منبه الفجر
+  if (alarmEnabled() && !alarmRinging()) {
+    const today = state.settings ? nextPrayer(new Date(now.getTime() - 86400000 / 2), city, method).today : null;
+    const t = today && today.fajr;
+    if (t) {
+      const key = `${todayKey(now)}-fajralarm`;
+      const diff = now - t;
+      if (diff >= 0 && diff < 20 * 60000 && key !== lastAlarmKey) {
+        lastAlarmKey = key;
+        ringFajr();
       }
     }
   }

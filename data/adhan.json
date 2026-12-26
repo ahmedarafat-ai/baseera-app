@@ -1,59 +1,423 @@
 {
- "note": "تسجيلات أذان من archive.org بروابط مباشرة بدون أي مفاتيح. الأسماء كما وردت في مصدر التسجيل.",
+ "note": "تسجيلات أذان بروابط مباشرة من archive.org. كل تسجيل مذكور معه ترخيصه ورابط مصدره. التسجيلات المُعلَّمة بـ«غير معلن في المصدر» بقيت من الإصدارات السابقة ولم يعلن رافعها ترخيصاً — يمكن استبدالها أو حذفها بأمر من المستخدم.",
+ "licenceNote": "التسجيلات المرخّصة بملكية عامة أو CC0 أو CC BY يمكن إعادة توزيعها مع ذكر المصدر. تسجيلات CC BY-SA تتطلب ذكر المصدر.",
  "adhan": [
+  {
+   "id": "doha_fajr",
+   "name": "أذان الفجر — الدوحة، قطر",
+   "kind": "fajr",
+   "url": "https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_01_Fajr_Adhan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/adhan.recordings.from.doha.qatar",
+   "place": "قطر"
+  },
+  {
+   "id": "doha_dhuhr",
+   "name": "أذان الظهر — الدوحة، قطر",
+   "kind": "general",
+   "url": "https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_02_Dhuhr_Adhan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/adhan.recordings.from.doha.qatar",
+   "place": "قطر"
+  },
+  {
+   "id": "doha_asr",
+   "name": "أذان العصر — الدوحة، قطر",
+   "kind": "general",
+   "url": "https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_03_Asr_Adhan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/adhan.recordings.from.doha.qatar",
+   "place": "قطر"
+  },
+  {
+   "id": "doha_maghrib",
+   "name": "أذان المغرب — الدوحة، قطر",
+   "kind": "general",
+   "url": "https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_04_Maghrib_Adhan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/adhan.recordings.from.doha.qatar",
+   "place": "قطر"
+  },
+  {
+   "id": "doha_isha",
+   "name": "أذان العشاء — الدوحة، قطر",
+   "kind": "general",
+   "url": "https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_05_Isha_Adhan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/adhan.recordings.from.doha.qatar",
+   "place": "قطر"
+  },
+  {
+   "id": "fouad_1",
+   "name": "أذان بصوت فؤاد أذان (١)",
+   "kind": "general",
+   "url": "https://archive.org/download/AdanAlfajrFouadAdan/Mp3.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/AdanAlfajrFouadAdan",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "fouad_2",
+   "name": "أذان بصوت فؤاد أذان (٢)",
+   "kind": "general",
+   "url": "https://archive.org/download/AdanAlfajrFouadAdan/Mp32.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/AdanAlfajrFouadAdan",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "fouad_fajr",
+   "name": "أذان الفجر — فؤاد أذان",
+   "kind": "fajr",
+   "url": "https://archive.org/download/AdanAlfajrFouadAdan/adan%20alfajr%20%20fouad%20adan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/AdanAlfajrFouadAdan",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "adlane",
+   "name": "أذان — عدلان الفرقاني",
+   "kind": "general",
+   "url": "https://archive.org/download/20200117_20200117_0734/%D8%A3%D8%B0%D8%A7%D9%86_%D8%B9%D8%AF%D9%84%D8%A7%D9%86.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/20200117_20200117_0734",
+   "place": "الجزائر"
+  },
+  {
+   "id": "blida",
+   "name": "أذان البليدة",
+   "kind": "general",
+   "url": "https://archive.org/download/nhichem_gmail_20190620/%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D8%A8%D9%84%D9%8A%D8%AF%D8%A9.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/nhichem_gmail_20190620",
+   "place": "الجزائر"
+  },
+  {
+   "id": "jundi",
+   "name": "أذان بصوت الشيخ سعيد الجندي",
+   "kind": "general",
+   "url": "https://archive.org/download/anaskhaled96_yahoo_20151209/%D8%A7%D8%B0%D8%A7%D9%86%20%20%D8%B1%D8%A7%D8%A6%D8%B9%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B3%D8%B9%D9%8A%D8%AF%20%D8%A7%D9%84%D8%AC%D9%86%D8%AF%D9%8A.mp3",
+   "licence": "CC0 1.0 — إهداء للملكية العامة",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/anaskhaled96_yahoo_20151209",
+   "place": "مصر"
+  },
+  {
+   "id": "suraihi",
+   "name": "أذان بصوت عبد المجيد السريحي",
+   "kind": "general",
+   "url": "https://archive.org/download/bel_319/%D9%84%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%AD%D8%B2%D9%8A%D9%86%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%85%D8%AC%D9%8A%D8%AF%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%AD%D9%8A.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/bel_319",
+   "place": "المدينة المنورة"
+  },
+  {
+   "id": "fajr_short",
+   "name": "أذان الفجر (مختصر)",
+   "kind": "fajr",
+   "url": "https://archive.org/download/fajr-athan/Fajr1.mp3",
+   "licence": "CC0 1.0 — إهداء للملكية العامة",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/fajr-athan"
+  },
+  {
+   "id": "makkah_short",
+   "name": "أذان مكة (مختصر)",
+   "kind": "general",
+   "url": "https://archive.org/download/MakkahAzan_20171111/Makkah%20Azan.mp3",
+   "licence": "CC0 1.0 — إهداء للملكية العامة",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/MakkahAzan_20171111",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "jumua1",
+   "name": "أذان الجمعة (١)",
+   "kind": "jumua",
+   "url": "https://archive.org/download/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed/ICR_Friday_Prayer_1st_Adhan_17th_May_2024_9th_Dhul_Qadah_1445_by_Asim_Javed.mp3",
+   "licence": "CC0 1.0 — إهداء للملكية العامة",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed"
+  },
+  {
+   "id": "jumua2",
+   "name": "أذان الجمعة (٢)",
+   "kind": "jumua",
+   "url": "https://archive.org/download/icr-friday-prayer-2nd-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed/ICR_Friday_Prayer_2nd_Adhan_17th_May_2024_9th_Dhul_Qadah_1445_by_Asim_Javed.mp3",
+   "licence": "CC0 1.0 — إهداء للملكية العامة",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/icr-friday-prayer-2nd-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed"
+  },
+  {
+   "id": "fes",
+   "name": "أذان الظهر من فاس",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_65048_75137/2406170122FesRooftopAdhan.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_65048_75137",
+   "place": "المغرب"
+  },
+  {
+   "id": "kas_fajr",
+   "name": "أذان الفجر من كاش",
+   "kind": "fajr",
+   "url": "https://archive.org/download/aporee_63024_72492/MorningadhaninKa.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_63024_72492",
+   "place": "تركيا"
+  },
+  {
+   "id": "hamtramck",
+   "name": "أذان العشاء من هامترامك",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_30902_35533/NightimeAdhanHolbrook.mp3",
+   "licence": "CC BY 3.0 — بنسبة المصدر",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://archive.org/details/aporee_30902_35533",
+   "place": "الولايات المتحدة"
+  },
+  {
+   "id": "kabul",
+   "name": "أذان من كابل",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_3036_4107/59USER0147.mp3",
+   "licence": "CC BY-SA 3.0 — بنسبة المصدر وبالمثل",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://archive.org/details/aporee_3036_4107",
+   "place": "أفغانستان"
+  },
+  {
+   "id": "kalenderhane",
+   "name": "أذان من جامع قلندرخانه",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_8479_10269/kalenderhane.mp3",
+   "licence": "CC BY-SA 3.0 — بنسبة المصدر وبالمثل",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://archive.org/details/aporee_8479_10269",
+   "place": "إستانبول"
+  },
+  {
+   "id": "fener",
+   "name": "أذان من فنر",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_5126_6552/IstanbulFener.mp3",
+   "licence": "CC BY-SA 3.0 — بنسبة المصدر وبالمثل",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "source": "https://archive.org/details/aporee_5126_6552",
+   "place": "إستانبول"
+  },
+  {
+   "id": "kalkan",
+   "name": "أذان من كالكان",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_58326_66903/915aABKALKANMuezzinpraycallat1910220921MixPre662.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_58326_66903",
+   "place": "تركيا"
+  },
+  {
+   "id": "antalya",
+   "name": "أذان من البلدة القديمة",
+   "kind": "general",
+   "url": "https://archive.org/download/aporee_70595_82325/1231BIANTALYAmuezzinprayersOldTown2503041633.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_70595_82325",
+   "place": "أنطاليا"
+  },
+  {
+   "id": "world_haram1",
+   "name": "أذان الحرم المكي (١)",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/1st%20Haram%20Makkah%20best.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "world_haram_fajr",
+   "name": "أذان فجر الحرم المكي",
+   "kind": "fajr",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/2nd%20Fajr%20Haram%20Makkah%20best.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "world_haram2",
+   "name": "أذان الحرم المكي (٢)",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Haram%20Makkah%20best%202.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "مكة المكرمة"
+  },
+  {
+   "id": "world_aqsa",
+   "name": "أذان المسجد الأقصى",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Al-Aqsa.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "القدس"
+  },
+  {
+   "id": "world_ajman",
+   "name": "أذان عجمان",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Ajman%20of%20UAE.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "الإمارات"
+  },
+  {
+   "id": "world_oman",
+   "name": "أذان من عُمان",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Oman.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "عُمان"
+  },
+  {
+   "id": "world_tunisia",
+   "name": "أذان من تونس",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Tunisia.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "تونس"
+  },
+  {
+   "id": "world_malaysia",
+   "name": "أذان الفجر من ماليزيا",
+   "kind": "fajr",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Malaysia%20Al%20Fajr.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "ماليزيا"
+  },
+  {
+   "id": "world_maldives",
+   "name": "أذان من جزر المالديف",
+   "kind": "general",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Maldive%20Islands.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "المالديف"
+  },
+  {
+   "id": "world_cairo",
+   "name": "أذان الفجر من القاهرة",
+   "kind": "fajr",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/Cairo%20AlFajr.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "مصر"
+  },
+  {
+   "id": "world_uaq",
+   "name": "أذان الفجر من أم القيوين",
+   "kind": "fajr",
+   "url": "https://archive.org/download/azaan-of-world-mosques-english/AlFajr%20Umm%20alQaiwain.mp3",
+   "licence": "ملكية عامة — Public Domain Mark 1.0 (معلنة من الرافع)",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/azaan-of-world-mosques-english",
+   "place": "الإمارات"
+  },
   {
    "id": "haram_fajr",
    "name": "أذان الحرم المكي — الفجر",
    "place": "مكة المكرمة",
-   "url": "https://archive.org/download/AlharamAlmakki_20150711_0339/AdhanAlfajr24-9-1436.mp3"
+   "kind": "fajr",
+   "url": "https://archive.org/download/AlharamAlmakki_20150711_0339/AdhanAlfajr24-9-1436.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/AlharamAlmakki_20150711_0339"
   },
   {
    "id": "haram_dhuhr",
    "name": "أذان الحرم المكي — الظهر",
    "place": "مكة المكرمة",
-   "url": "https://archive.org/download/AlharamAlmakki_20150622_1642/AdhanAldouhur5-9-1436.mp3"
+   "kind": "general",
+   "url": "https://archive.org/download/AlharamAlmakki_20150622_1642/AdhanAldouhur5-9-1436.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/AlharamAlmakki_20150622_1642"
   },
   {
    "id": "haram_jumua",
    "name": "أذان الحرم المكي — الجمعة",
    "place": "مكة المكرمة",
-   "url": "https://archive.org/download/AlharamAlmakki_20150605_1049/AdhanAljumaa218-8-1436.mp3"
+   "kind": "general",
+   "url": "https://archive.org/download/AlharamAlmakki_20150605_1049/AdhanAljumaa218-8-1436.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/AlharamAlmakki_20150605_1049"
   },
   {
    "id": "nahas",
    "name": "أذان أحمد نحاس",
    "place": "الحرم المكي",
-   "url": "https://archive.org/download/isha_azan_makkah_23-12-2011/isha_azan_makkah_23-12-2011.MP3"
+   "kind": "general",
+   "url": "https://archive.org/download/isha_azan_makkah_23-12-2011/isha_azan_makkah_23-12-2011.MP3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/isha_azan_makkah_23-12-2011"
   },
   {
    "id": "madinah",
    "name": "أذان المدينة المنورة (محمود كلداري)",
    "place": "المدينة المنورة",
-   "url": "https://archive.org/download/y_255/%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D9%83%D9%84%D8%AF%D8%A7%D8%B1%D9%8A%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9.mp3"
+   "kind": "general",
+   "url": "https://archive.org/download/y_255/%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D9%83%D9%84%D8%AF%D8%A7%D8%B1%D9%8A%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/y_255"
   },
   {
    "id": "masri",
    "name": "أذان مصري (مقام)",
    "place": "مصر",
-   "url": "https://archive.org/download/a_321/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%85%D9%82%D8%A7%D9%85%20%D9%85%D8%B5%D8%B1%D9%8A.mp3"
-  },
-  {
-   "id": "tounsi_reda",
-   "name": "أذان تونسي — رضا القاسمي",
-   "place": "تونس",
-   "url": "https://archive.org/download/Adhan-Tounsi/%D8%A7%D9%84%D8%A2%D8%B0%D8%A7%D9%86%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%AA%D9%88%D9%86%D8%B3%D9%8A%20%D8%B1%D8%B6%D8%A7%20%D8%A7%D9%84%D9%82%D8%A7%D8%B3%D9%85%D9%8A.mp3"
-  },
-  {
-   "id": "tounsi_berrak",
-   "name": "أذان تونسي — علي البراق",
-   "place": "تونس",
-   "url": "https://archive.org/download/Adhan-Tounsi/%D8%A7%D9%84%D8%A2%D8%B0%D8%A7%D9%86%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%AA%D9%88%D9%86%D8%B3%D9%8A%20%D8%B9%D9%84%D9%8A%20%D8%A7%D9%84%D8%A8%D8%B1%D8%A7%D9%82.mp3"
+   "kind": "general",
+   "url": "https://archive.org/download/a_321/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%85%D9%82%D8%A7%D9%85%20%D9%85%D8%B5%D8%B1%D9%8A.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/a_321"
   },
   {
    "id": "tobar",
    "name": "أذان الفجر — الشيخ نصر الدين طوبار",
    "place": "مصر",
-   "url": "https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3"
+   "kind": "fajr",
+   "url": "https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3",
+   "licence": "غير معلن في المصدر",
+   "licenceUrl": "",
+   "source": "https://archive.org/details/20210125_20210125_1047"
   }
  ]
 }

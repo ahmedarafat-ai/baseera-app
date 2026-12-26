@@ -1,6 +1,7 @@
 /* settings.js — الصلاة والقبلة والسبحة والإعدادات وصفحة المزيد */
 
 import { state, setSetting, save, resetAll, addPoints, touchStreak } from './store.js';
+import { chime } from './alarm.js';
 import { t } from './gender.js';
 import { CITIES, METHODS, PRAYERS, cityById, methodById, prayerTimes, nextPrayer, hijriDate, weekdayAr, qiblaBearing, distanceToKaaba } from './prayer.js';
 import { getReciters } from './quran.js';
@@ -145,6 +146,22 @@ export async function renderPrayer(el) {
           </p>
         </div>
 
+        <div class="card pad" style="margin-top:14px">
+          <div class="row between">
+            <div class="col" style="gap:0">
+              <span class="strong">منبه الفجر</span>
+              <span class="small muted">${state.alarm && state.alarm.on ? 'مُفعّل — يرن عند دخول الفجر' : 'متوقف'}</span>
+            </div>
+            <button class="switch ${state.alarm && state.alarm.on ? 'on' : ''}" data-alarm></button>
+          </div>
+          <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" data-alarm-test>${icon('bell', 'icon icon-sm')} تجربة النغمة</button>
+          </div>
+          <p class="tiny muted" style="margin-top:10px;line-height:1.7">
+            المنبه يعمل والتطبيق مفتوح فقط، مثل الأذان — لا يمكن لمتصفح أن يرن والتطبيق مغلق. نغمته مميزة عن الأذان.
+          </p>
+        </div>
+
         <p class="tiny muted center" style="margin:18px 0">
           التاريخ الهجري: ${esc(hijriDate(now))} • ${esc(weekdayAr(now))}<br>
           الحساب فلكي محلي على جهازك حسب إحداثيات ${esc(city.name)} والتوقيت المحلي للجهاز.
@@ -168,6 +185,15 @@ export async function renderPrayer(el) {
       draw();
     });
     el.querySelector('[data-test]').addEventListener('click', () => { playAdhan(np.id, true); });
+    el.querySelector('[data-alarm]').addEventListener('click', (e) => {
+      state.alarm = state.alarm || { on: false };
+      state.alarm.on = !state.alarm.on;
+      save();
+      e.currentTarget.classList.toggle('on', state.alarm.on);
+      draw();
+      toast(state.alarm.on ? 'منبه الفجر مُفعّل — يرن والتطبيق مفتوح' : 'منبه الفجر متوقف');
+    });
+    el.querySelector('[data-alarm-test]').addEventListener('click', () => chime());
     el.querySelector('[data-iqama-play]')?.addEventListener('click', () => playIqama(activeIqamaPrayer));
     el.querySelector('[data-adhan-settings]').addEventListener('click', adhanSettings);
   }
@@ -291,6 +317,7 @@ export async function renderPrayer(el) {
           </select>
         </div>
         <button class="btn btn-ghost btn-sm" data-play style="margin-top:8px">${icon('play', 'icon icon-sm')} عيّنة</button>
+        <p class="tiny muted" data-lic style="margin-top:8px;line-height:1.7"></p>
       </div>
 
       <div class="field">
@@ -323,7 +350,16 @@ export async function renderPrayer(el) {
     const sh = sheet('صلاة ' + p.name, body);
     let chosen = { adhanId: cfg.custom ? cfg.adhanId : '', iqamaMinutes: cfg.iqamaMinutes, iqamaText: cfg.iqamaText, preOn: cfg.preOn, preMinutes: cfg.preMinutes };
 
-    body.querySelector('[data-muezzin]').addEventListener('change', (e) => { chosen.adhanId = e.target.value; });
+    const licEl = body.querySelector('[data-lic]');
+    const showLic = () => {
+      const id = chosen.adhanId || state.settings.adhanId;
+      const item = list.find((x) => x.id === id);
+      if (!item || !licEl) return;
+      const lic = item.licence || 'غير معلن في المصدر';
+      licEl.innerHTML = `الترخيص: ${esc(lic)}${item.source ? ` — <a href="${esc(item.source)}" target="_blank" rel="noopener" style="color:var(--brand)">المصدر</a>` : ''}`;
+    };
+    showLic();
+    body.querySelector('[data-muezzin]').addEventListener('change', (e) => { chosen.adhanId = e.target.value; showLic(); });
     body.querySelectorAll('[data-txt]').forEach((b) => b.addEventListener('click', () => {
       chosen.iqamaText = b.dataset.txt;
       body.querySelectorAll('[data-txt]').forEach((x) => x.classList.toggle('on', x === b));
@@ -631,6 +667,11 @@ export function renderTasbih(el) {
 /* ====================== المزيد ====================== */
 export function renderMore(el) {
   const items = [
+    { icon: 'calendar', title: 'التقويم الهجري', sub: 'الشهر الهجري والمناسبات', to: '#/hijri' },
+    { icon: 'mosque', title: 'المساجد القريبة', sub: 'من موقعك عبر OpenStreetMap', to: '#/mosques' },
+    { icon: 'heart', title: 'كروت التهنئة وحالة واتساب', sub: 'اصنع كرتك بخطك وخلفيتك', to: '#/cards' },
+    { icon: 'book-open', title: 'المكتبة الإسلامية', sub: 'نصوص بمصدرها وترخيصها', to: '#/library' },
+    { icon: 'trophy', title: 'ملفي ونقاطي', sub: 'إحصاءاتك ومستواك', to: '#/profile' },
     { icon: 'check', title: 'متتبع الصلاة والصيام', sub: 'تقويم شهري بالنجوم والسلسلة', to: '#/tracker' },
     { icon: 'book', title: 'الختمة', sub: 'تابع ختمك للقرآن', to: '#/khatma' },
     { icon: 'sparkles', title: 'أسماء الله الحسنى', sub: '٩٩ اسماً بمعانيها', to: '#/names' },

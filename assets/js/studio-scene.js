@@ -257,7 +257,9 @@ function dawnSea(ctx, t) {
   sea(ctx, t);
 }
 
-export const BACKGROUNDS = [
+import { EXTRA_BACKGROUNDS, drawExtra } from './art-extra.js';
+
+const BASE_BACKGROUNDS = [
   { id: 'night', name: 'ليل ونجوم' },
   { id: 'kaaba', name: 'الحرم' },
   { id: 'madinah', name: 'المدينة' },
@@ -271,6 +273,8 @@ export const BACKGROUNDS = [
   { id: 'dawnsea', name: 'فجر على البحر' },
   { id: 'goldpattern', name: 'زخرفة ذهبية' },
 ];
+
+export const BACKGROUNDS = [...BASE_BACKGROUNDS, ...EXTRA_BACKGROUNDS];
 
 /**
  * يرسم الخلفية
@@ -293,6 +297,14 @@ export function drawBackground(ctx, id, t, userImage) {
     ctx.drawImage(userImage, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
     ctx.save();
+    scrim(ctx);
+    vignette(ctx);
+    ctx.restore();
+    return;
+  }
+
+  if (EXTRA_BACKGROUNDS.some((b) => b.id === id)) {
+    drawExtra(ctx, id, t);
     scrim(ctx);
     vignette(ctx);
     ctx.restore();
