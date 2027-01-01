@@ -9,7 +9,7 @@ import { CITIES, METHODS, PRAYERS, cityById, methodById, prayerTimes, nextPrayer
 import { getReciters, currentRiwaya, riwayaName } from './quran.js';
 import { openMushafSettings } from './mushaf.js';
 import { openOfflineSheet } from './offline-ui.js';
-import { isNative, nativeStatus, testAdhan, testPre, testFajr, openExactSettings, openNotificationSettings, setNativePrefs, pushAlarmCfg } from './native.js';
+import { isNative, nativeStatus, testAdhan, testPre, testFajr, openExactSettings, openNotificationSettings, setNativePrefs, pushAlarmCfg, canFullScreen, openFullScreenSettings } from './native.js';
 import { ADHAN_LOOKS, adhanLook, showAdhanScreen } from './adhan-screen.js';
 import { go, refresh } from './router.js';
 import { esc, icon, ar, toast, h, sheet, fmtTime, fmtDuration, buzz } from './ui.js';
@@ -1045,6 +1045,7 @@ export function renderMore(el) {
     { icon: 'beads', title: 'السبحة', sub: 'عدّاد التسبيح', to: '#/tasbih' },
     { icon: 'heart', title: 'الأذكار والأدعية', sub: 'صباح ومساء ونوم وهمّ', to: '#/adhkar' },
     { icon: 'book-open', title: 'تعليم الإسلام', sub: 'الوضوء والصلاة والطهارة والصيام', to: '#/teach' },
+    ...(isNative() ? [{ icon: 'shield', title: 'صلاحيات التشغيل', sub: 'كل ما يحتاجه الأذان في شاشة واحدة', to: '#/permissions' }] : []),
     { icon: 'bookmark', title: 'المحفوظات', sub: `${ar(state.bookmarks.length)} آية`, to: '#/bookmarks' },
     { icon: 'chat', title: 'المساعد الذكي', sub: 'اسأل عن أي موضوع', to: '#/chat' },
     { icon: 'settings', title: 'الإعدادات', sub: 'المظهر والتلاوة والمساعد', to: '#/settings' },
@@ -1130,6 +1131,7 @@ export async function renderSettings(el) {
             <button class="btn btn-ghost btn-sm" data-test-fajr>جرّب منبه الفجر بعد ٣٠ ثانية</button>
             <button class="btn btn-ghost btn-sm" data-exact>إذن المنبه الدقيق</button>
             <button class="btn btn-ghost btn-sm" data-notif>الإشعارات</button>
+            <button class="btn btn-primary btn-sm" data-perms>صلاحيات التشغيل</button>
           </div>
           <div class="setting-row" style="border:0;padding:10px 0 0">
             <div class="sr-body"><div class="sr-title">تذكير قبل الصلاة</div><div class="sr-sub">تنبيه «اقتربت صلاة …»</div></div>
@@ -1137,6 +1139,10 @@ export async function renderSettings(el) {
               ${[5, 10, 15, 20, 30].map((m) => `<button class="chip ${((nativeStatus() || {}).preMinutes || 15) === m ? 'on' : ''}" data-pre="${m}">${ar(m)}</button>`).join('')}
             </div>
           </div>
+          ${canFullScreen() ? '' : `<div class="setting-row" style="border:0;padding:8px 0 0;cursor:pointer" data-fullscreen>
+            <div class="sr-body"><div class="sr-title" style="color:#b4451f">شاشة الأذان الكاملة متوقفة</div><div class="sr-sub">اسمح بـ«إشعارات الشاشة الكاملة» ليظهر الأذان والشاشة مقفولة</div></div>
+            ${icon('chevron-left', 'icon icon-sm')}
+          </div>`}
           <div class="setting-row" style="border:0;padding:6px 0 0">
             <div class="sr-body"><div class="sr-title">إشعار دائم بالصلاة القادمة</div><div class="sr-sub">يعرض الوقت المتبقي في شريط الإشعارات</div></div>
             <button class="switch ${(nativeStatus() || {}).countdown !== false ? 'on' : ''}" data-countdown></button>
@@ -1244,6 +1250,8 @@ export async function renderSettings(el) {
       el.querySelectorAll('[data-pre]').forEach((x) => x.classList.toggle('on', x === b));
       toast(`تذكير قبل الصلاة بـ${ar(m)} دقيقة`);
     }));
+    el.querySelector('[data-perms]')?.addEventListener('click', () => go('#/permissions'));
+    el.querySelector('[data-fullscreen]')?.addEventListener('click', () => go('#/permissions'));
     el.querySelector('[data-test-pre]')?.addEventListener('click', () => { testPre(30); toast('التنبيه القبلي بعد ٣٠ ثانية — اقفل الشاشة'); });
     el.querySelector('[data-test-fajr]')?.addEventListener('click', () => { testFajr(30); toast('منبه الفجر بعد ٣٠ ثانية — اقفل الشاشة'); });
     el.querySelector('[data-countdown]')?.addEventListener('click', (e) => {

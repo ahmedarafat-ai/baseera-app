@@ -1406,3 +1406,13 @@ html[data-theme='dark'] {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .db-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent, #0e5b45); flex: none; }
+
+/* ---------- شاشة الصلاحيات ---------- */
+.perm-tick {
+  width: 26px; height: 26px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  border: 1.5px solid var(--line); color: var(--surface);
+  background: var(--surface-2);
+}
+.perm-tick.ok { background: var(--accent, #0e5b45); border-color: var(--accent, #0e5b45); color: #fff; }
+.pill.ok { background: color-mix(in srgb, var(--accent, #0e5b45) 14%, transparent); color: var(--accent, #0e5b45); }

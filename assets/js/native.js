@@ -79,6 +79,19 @@ export function pushAlarmCfg() {
   } catch { /* تجاهل */ }
 }
 
+export function canFullScreen() {
+  const app = native();
+  if (!app || typeof app.canFullScreen !== 'function') return true;
+  try { return !!app.canFullScreen(); } catch { return true; }
+}
+
+export function openFullScreenSettings() {
+  const app = native();
+  if (app && typeof app.openFullScreenSettings === 'function') {
+    try { app.openFullScreenSettings(); } catch { /* تجاهل */ }
+  }
+}
+
 export function testAdhan(seconds = 60) {
   const app = native();
   if (app && typeof app.testIn === 'function') app.testIn(seconds);

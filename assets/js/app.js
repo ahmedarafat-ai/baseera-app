@@ -29,6 +29,7 @@ import { renderTasmee3 } from './tasmee3.js';
 import { renderFasting } from './fasting.js';
 import { renderTeachList, renderTeachTopic } from './teach.js';
 import { adhkarCfg } from './settings.js';
+import { renderPermissions } from './permissions.js';
 import { showAdhanScreen, renderAdhanRoute, adhanScreenOpen } from './adhan-screen.js';
 
 let heroStop = null;
@@ -454,6 +455,9 @@ async function render() {
         break;
       case 'mushaf':
         await mushaf.renderMushaf(view, r.parts[0]);
+        break;
+      case 'permissions':
+        await renderPermissions(view);
         break;
       case 'teach':
         if (r.parts[0]) await renderTeachTopic(view, r.parts[0]);

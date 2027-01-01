@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.12.0';
+const VERSION = 'baseera-v2.12.2';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -50,6 +50,7 @@ const SHELL_FILES = [
   'assets/js/kb-match.js',
   'assets/js/adhan-screen.js',
   'assets/js/teach.js',
+  'assets/js/permissions.js',
   'assets/vendor/mp4-muxer.mjs',
   'assets/fonts/cairo-arabic.woff2',
   'assets/fonts/cairo-latin.woff2',
