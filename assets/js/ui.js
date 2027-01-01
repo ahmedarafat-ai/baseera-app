@@ -55,6 +55,7 @@ let toastTimer = null;
 export function toast(msg, ms = 2200) {
   const box = document.getElementById('toast');
   if (!box) return;
+  box.innerHTML = '';
   const item = h(`<div class="toast-item">${esc(msg)}</div>`);
   box.appendChild(item);
   clearTimeout(toastTimer);

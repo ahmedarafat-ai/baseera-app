@@ -1,12 +1,27 @@
 /* reader.js — فهرس السور وقارئ المصحف والبحث */
 
 import { state, setLastRead, toggleBookmark, isBookmarked, setSetting, addPoints, touchStreak } from './store.js';
-import { getIndex, getSurah, searchQuran, audioUrl, audioUrlSync, altAudioUrl, getReciters, reciterName, preloadAudioMeta } from './quran.js';
+import { getIndex, getSurah, searchQuran, audioUrl, audioUrlSync, altAudioUrl, getReciters, reciterName, preloadAudioMeta, pageOf, currentRiwaya, riwayaName, pagesAvailable } from './quran.js';
 import { go } from './router.js';
 import { esc, icon, ar, toast, copy, h, sheet, buzz } from './ui.js';
 import { t } from './gender.js';
+import { openOfflineSheet } from './offline-ui.js';
+import { cachedUrl, ensureUrl, warmSurah, savedCount } from './offline-audio.js';
 
 const audio = () => document.getElementById('audio');
+
+/* خلفيات القراءة والخطوط */
+export const READ_BGS = {
+  paper: { label: 'ورق', cls: '' },
+  white: { label: 'أبيض', cls: 'rd-bg-white' },
+  sepia: { label: 'كريمي', cls: 'rd-bg-sepia' },
+  night: { label: 'ليلي', cls: 'rd-bg-night' },
+};
+export const READ_FONTS = {
+  amiri: { label: 'أميري', css: "'Amiri', serif" },
+  cairo: { label: 'كايرو', css: "'Cairo', system-ui, sans-serif" },
+  system: { label: 'خط النظام', css: "'Traditional Arabic', 'Times New Roman', serif" },
+};
 
 /* ====================== فهرس السور ====================== */
 export async function renderQuranList(el) {
@@ -33,13 +48,21 @@ export async function renderQuranList(el) {
         ${icon('chevron-left', 'icon')}
       </button>
 
+      ${pagesAvailable() ? `<button class="mp-entry" data-mushaf style="margin-top:10px">
+        <span class="mp-entry-ic">${icon('layers', 'icon')}</span>
+        <span class="grow col" style="gap:1px;text-align:start">
+          <span class="strong">وضع الصفحات — صفحة كاملة</span>
+          <span class="tiny muted">٦٠٤ صفحات المصحف المدني، وتحديد الآيات على الصفحة</span>
+        </span>
+        <span class="mp-entry-pg">صفحة ${ar(state.lastPage || 1)}</span>
+      </button>` : `<div class="mp-note" style="margin-top:10px">${icon('book-open', 'icon icon-sm')} تقرأ الآن برواية ${esc(riwayaName(currentRiwaya()))} — عرض آية آية. وضع الصفحات متاح لرواية حفص.</div>`}
+
       <div class="search-box" style="margin-top:14px">
         <svg class="icon"><use href="#i-search"/></svg>
         <input class="input" data-filter placeholder="ابحث باسم السورة أو برقمها…" inputmode="search">
       </div>
 
       <div class="surah-grid" data-list></div>
-      <p class="tiny muted center" style="margin:20px 0">النص العثماني والتفسير الميسر من alquran.cloud — التلاوات من everyayah.com</p>
     </div>`;
 
   const listEl = el.querySelector('[data-list]');
@@ -62,6 +85,7 @@ export async function renderQuranList(el) {
     });
   }
 
+  el.querySelector('[data-mushaf]')?.addEventListener('click', () => go(`#/mushaf/${state.lastPage || 1}`));
   el.querySelector('[data-filter]').addEventListener('input', (e) => draw(e.target.value));
   el.querySelectorAll('[data-continue]').forEach((b) => {
     b.addEventListener('click', () => go(`#/surah/${lr.surah}/${lr.ayah}`));
@@ -81,14 +105,19 @@ export async function renderReader(el, surahNum, targetAyah) {
   const next = surahNum < 114 ? idx[surahNum] : null;
   touchStreak();
 
+  const bgKey = READ_BGS[state.settings.readBg] ? state.settings.readBg : 'paper';
+  const fontKey = READ_FONTS[state.settings.readFont] ? state.settings.readFont : 'amiri';
+  let selected = null;
+
   el.innerHTML = `
-    <div class="wrap fade-in">
+    <div class="wrap fade-in reader-paper ${READ_BGS[bgKey].cls}" style="--font-quran:${READ_FONTS[fontKey].css}">
       <div class="reader-bar">
         <button class="icon-btn" data-back>${icon('chevron-right')}</button>
         <div class="grow col" style="gap:0;min-width:0">
           <span class="strong ellipsis">سورة ${esc(surah.name)}</span>
           <span class="tiny muted">${surah.type} • ${ar(surah.ayahs.length)} آية</span>
         </div>
+        <button class="icon-btn" data-page title="وضع الصفحة">${icon('layers')}</button>
         <button class="icon-btn" data-search>${icon('search')}</button>
         <button class="icon-btn" data-options>${icon('settings')}</button>
         <button class="icon-btn" data-playall title="تلاوة السورة (${(state.settings.repeat || 1) > 1 ? 'تكرار ×' + state.settings.repeat : 'مرة واحدة'})">${icon('play')}</button>
@@ -101,6 +130,15 @@ export async function renderReader(el, surahNum, targetAyah) {
         <button class="btn btn-ghost btn-sm" data-prev ${prev ? '' : 'disabled'}>${icon('chevron-right', 'icon icon-sm')} ${prev ? esc(prev.name) : 'السابقة'}</button>
         <button class="btn btn-ghost btn-sm" data-next ${next ? '' : 'disabled'}>${next ? esc(next.name) : 'التالية'} ${icon('chevron-left', 'icon icon-sm')}</button>
       </div>
+    </div>
+
+    <div class="rd-selbar" data-rdbar hidden>
+      <span class="grow small" data-rdinfo></span>
+      <button class="rd-act" data-rda="play" title="استماع">${icon('play', 'icon icon-sm')}</button>
+      <button class="rd-act" data-rda="copy" title="نسخ">${icon('copy', 'icon icon-sm')}</button>
+      <button class="rd-act" data-rda="share" title="مشاركة">${icon('share', 'icon icon-sm')}</button>
+      <button class="rd-act" data-rda="taf" title="تفسير">${icon('book', 'icon icon-sm')}</button>
+      <button class="rd-act rd-act-x" data-rda="close" title="إلغاء">${icon('x', 'icon icon-sm')}</button>
     </div>`;
 
   const box = el.querySelector('[data-ayahs]');
@@ -170,17 +208,27 @@ export async function renderReader(el, surahNum, targetAyah) {
       node.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
         const n = Number(node.dataset.a);
+        selected = selected === n ? null : n;
+        box.querySelectorAll('.ayah').forEach((x) => x.classList.toggle('sel', Number(x.dataset.a) === selected));
         setLastRead(surahNum, n);
-        node.querySelector('.a-badge').textContent = `${ar(n)} •`;
+        updateBar();
+        buzz(6);
       });
     });
   }
 
-  function playAyah(n) {
-    // بناء الرابط متزامناً حتى يبقى داخل نقرة المستخدم (سياسة التشغيل التلقائي)
-    const url = audioUrlSync(state.settings.reciter, surahNum, n);
+  async function playAyah(n) {
+    // المحفوظ على الجهاز أولاً (يعمل بدون إنترنت)، وإلا رابط الشبكة
+    const r = state.settings.reciter;
+    const local = cachedUrl(r, surahNum, n) || await ensureUrl(r, surahNum, n);
+    const url = local || audioUrlSync(r, surahNum, n);
     const a = audio();
     a.onerror = () => {
+      if (local) {
+        a.src = audioUrlSync(state.settings.reciter, surahNum, n);
+        a.play().catch(() => toast('تعذر تشغيل التلاوة'));
+        return;
+      }
       const alt = altAudioUrl(state.settings.reciter, surahNum, n);
       if (alt && a.src !== alt) {
         a.src = alt;
@@ -194,7 +242,6 @@ export async function renderReader(el, surahNum, targetAyah) {
     if (p && p.catch) p.catch(() => toast('تعذر تشغيل التلاوة — اضغط مرة أخرى'));
     playing = true;
     playQueue = [];
-    toast(`تلاوة: ${reciterName(state.settings.reciter)} — الآية ${ar(n)}`);
     setLastRead(surahNum, n);
   }
 
@@ -209,7 +256,8 @@ export async function renderReader(el, surahNum, targetAyah) {
   function playNext() {
     if (!playQueue.length) return;
     const n = playQueue.shift();
-    const url = audioUrlSync(state.settings.reciter, surahNum, n);
+    const r = state.settings.reciter;
+    const url = cachedUrl(r, surahNum, n) || audioUrlSync(r, surahNum, n);
     const a = audio();
     a.onended = () => { if (playQueue.length) playNext(); };
     a.onerror = () => { if (playQueue.length) playNext(); };
@@ -221,17 +269,81 @@ export async function renderReader(el, surahNum, targetAyah) {
     setLastRead(surahNum, n);
   }
 
+  const rdbar = el.querySelector('[data-rdbar]');
+  const rdininfo = el.querySelector('[data-rdinfo]');
+
+  function updateBar() {
+    if (!rdbar) return;
+    rdbar.hidden = selected == null;
+    if (selected == null) return;
+    rdininfo.textContent = `سورة ${surah.name} — الآية ${ar(selected)}`;
+  }
+
+  if (rdbar) {
+    rdbar.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-rda]');
+      if (!b) return;
+      const n = selected;
+      const a = surah.ayahs.find((x) => x.n === n);
+      if (!a) return;
+      const act = b.dataset.rda;
+      if (act === 'play') playAyah(n);
+      else if (act === 'copy') {
+        const ok = await copy(`﴿ ${a.t} ﴾\n[سورة ${surah.name}: ${a.n}]`);
+        toast(ok ? 'تم النسخ' : 'تعذر النسخ');
+      } else if (act === 'share') {
+        const text = `﴿ ${a.t} ﴾\n[سورة ${surah.name}: ${a.n}]`;
+        if (navigator.share) {
+          try { await navigator.share({ title: `سورة ${surah.name}`, text }); } catch { /* أُلغي */ }
+        } else {
+          const ok = await copy(text);
+          toast(ok ? 'تم النسخ للمشاركة' : 'تعذر النسخ');
+        }
+      } else if (act === 'taf') {
+        const t = box.querySelector(`[data-tafbox="${n}"]`);
+        if (t) {
+          t.classList.remove('hidden');
+          t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } else if (act === 'close') {
+        selected = null;
+        box.querySelectorAll('.ayah').forEach((x) => x.classList.remove('sel'));
+        updateBar();
+      }
+    });
+  }
+
   el.querySelector('[data-back]').addEventListener('click', () => go('#/quran'));
   el.querySelector('[data-prev]')?.addEventListener('click', () => prev && go(`#/surah/${prev.n}`));
   el.querySelector('[data-next]')?.addEventListener('click', () => next && go(`#/surah/${next.n}`));
   el.querySelector('[data-playall]').addEventListener('click', playAll);
   el.querySelector('[data-search]').addEventListener('click', () => go('#/search'));
+  el.querySelector('[data-page]').addEventListener('click', async () => {
+    if (!pagesAvailable()) {
+      toast('وضع الصفحات متاح لرواية حفص — الرواية الحالية ' + riwayaName(currentRiwaya()));
+      return;
+    }
+    const p = await pageOf(surahNum, Number(targetAyah) || 1);
+    go(`#/mushaf/${p}`);
+  });
   el.querySelector('[data-options]').addEventListener('click', async () => {
     const recs = await getReciters();
     const body = h(`<div class="col" style="gap:14px">
       <div class="field">
         <label>حجم خط الآيات</label>
         <input type="range" min="20" max="40" step="1" value="${state.settings.quranSize}" data-size>
+      </div>
+      <div class="field">
+        <label>خلفية القراءة</label>
+        <div class="row wrap-gap" style="gap:6px">
+          ${Object.entries(READ_BGS).map(([k, v]) => `<button class="chip ${(state.settings.readBg || 'paper') === k ? 'on' : ''}" data-bg="${k}">${v.label}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <label>خط الآيات</label>
+        <div class="row wrap-gap" style="gap:6px">
+          ${Object.entries(READ_FONTS).map(([k, v]) => `<button class="chip ${(state.settings.readFont || 'amiri') === k ? 'on' : ''}" data-font="${k}">${v.label}</button>`).join('')}
+        </div>
       </div>
       <div class="field">
         <label>القارئ</label>
@@ -251,21 +363,46 @@ export async function renderReader(el, surahNum, targetAyah) {
         <div class="sr-body"><div class="sr-title">إظهار التفسير تلقائياً</div></div>
         <button class="switch ${state.settings.tafsirOn ? 'on' : ''}" data-taf></button>
       </div>
+      <div class="setting-row" style="border:0;padding:0;cursor:pointer" data-offline>
+        <span class="sr-ic">${icon('download', 'icon icon-sm')}</span>
+        <div class="sr-body"><div class="sr-title">تلاوة السورة بدون إنترنت</div><div class="sr-sub">نزّل الصوت مرة واحدة واسمعها بعدين</div></div>
+        ${icon('chevron-left', 'icon icon-sm')}
+      </div>
     </div>`);
     const sh = sheet('خيارات القراءة', body);
     body.querySelector('[data-size]').addEventListener('input', (e) => {
       document.documentElement.style.setProperty('--quran-size', e.target.value + 'px');
       setSetting('quranSize', Number(e.target.value));
     });
+    body.querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.bg;
+      setSetting('readBg', k);
+      const wrap = el.querySelector('.reader-paper');
+      if (wrap) {
+        Object.values(READ_BGS).forEach((v) => { if (v.cls) wrap.classList.remove(v.cls); });
+        if (READ_BGS[k].cls) wrap.classList.add(READ_BGS[k].cls);
+      }
+      body.querySelectorAll('[data-bg]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    body.querySelectorAll('[data-font]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.font;
+      setSetting('readFont', k);
+      const wrap = el.querySelector('.reader-paper');
+      if (wrap) wrap.style.setProperty('--font-quran', READ_FONTS[k].css);
+      body.querySelectorAll('[data-font]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
     body.querySelector('[data-reciter]').addEventListener('change', (e) => {
       setSetting('reciter', e.target.value);
-      toast('تم تغيير القارئ');
     });
     body.querySelectorAll('[data-repeat]').forEach((b) => b.addEventListener('click', () => {
       setSetting('repeat', Number(b.dataset.repeat));
       body.querySelectorAll('[data-repeat]').forEach((x) => x.classList.toggle('on', x === b));
       toast(Number(b.dataset.repeat) === 1 ? 'تكرار: مرة واحدة' : `تكرار: ${b.dataset.repeat} مرات`);
     }));
+    body.querySelector('[data-offline]').addEventListener('click', () => {
+      sh.close();
+      openOfflineSheet(surahNum);
+    });
     body.querySelector('[data-taf]').addEventListener('click', (e) => {
       const on = !state.settings.tafsirOn;
       setSetting('tafsirOn', on);
@@ -275,6 +412,7 @@ export async function renderReader(el, surahNum, targetAyah) {
   });
 
   draw();
+  savedCount(state.settings.reciter, surahNum).then((n) => { if (n) warmSurah(state.settings.reciter, surahNum); });
 }
 
 /* ====================== البحث في المصحف ====================== */

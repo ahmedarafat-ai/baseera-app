@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.9.6';
+const VERSION = 'baseera-v2.12.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -23,6 +23,11 @@ const SHELL_FILES = [
   'assets/js/quran.js',
   'assets/js/prayer.js',
   'assets/js/reader.js',
+  'assets/js/mushaf.js',
+  'assets/js/splash.js',
+  'assets/js/native.js',
+  'assets/js/offline-audio.js',
+  'assets/js/offline-ui.js',
   'assets/js/games.js',
   'assets/js/chat.js',
   'assets/js/adhkar.js',
@@ -43,6 +48,8 @@ const SHELL_FILES = [
   'assets/js/tasmee3-voice.js',
   'assets/js/fasting.js',
   'assets/js/kb-match.js',
+  'assets/js/adhan-screen.js',
+  'assets/js/teach.js',
   'assets/vendor/mp4-muxer.mjs',
   'assets/fonts/cairo-arabic.woff2',
   'assets/fonts/cairo-latin.woff2',
@@ -52,6 +59,9 @@ const SHELL_FILES = [
   'assets/fonts/amiri-700-latin.woff2',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
+  'assets/img/ed-hafs.png',
+  'assets/img/ed-warsh.png',
+  'assets/img/ed-qalun.png',
   'assets/icons/icon-maskable-512.png',
   'assets/icons/apple-touch-icon.png',
 ];
@@ -59,6 +69,7 @@ const SHELL_FILES = [
 const DATA_FILES = [
   'data/quran/index.json',
   'data/quran/search.json',
+  'data/quran/pages.json',
   'data/quran/001.json',
   'data/quran/002.json',
   'data/quran/018.json',

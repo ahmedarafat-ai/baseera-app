@@ -9,11 +9,18 @@ const DEFAULTS = {
   points: 0,
   streak: { count: 0, last: '', best: 0 },
   lastRead: { surah: 1, ayah: 1, at: 0 },
+  lastPage: 1,
   bookmarks: [],
   quiz: { played: 0, best: 0, correct: 0, wrong: 0, byCat: {} },
   settings: {
     theme: 'auto',
     quranSize: 27,
+    pageSize: 24,
+    riwaya: 'hafs',
+    readBg: 'paper',
+    adhanLook: 'layl',
+    adhkarCfg: null,
+    readFont: 'amiri',
     tafsirOn: true,
     reciter: 'Alafasy_128kbps',
     city: 'cairo',
@@ -164,6 +171,11 @@ export function toggleBookmark(s, a) {
   if (state.bookmarks.length > 500) state.bookmarks.length = 500;
   save();
   return true;
+}
+
+export function setLastPage(page) {
+  state.lastPage = Math.max(1, Number(page) || 1);
+  save();
 }
 
 export function setLastRead(surah, ayah) {

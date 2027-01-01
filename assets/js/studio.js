@@ -205,6 +205,41 @@ async function encodeRecorder(canvas, ctx2d, scene, audio, onProgress) {
   return { blob: new Blob(chunks, { type }), ext, mime: type, method: `${ext.toUpperCase()} (${mime.split(';')[1] || 'افتراضي'})` };
 }
 
+/* ====================== نطاقات التحديد ====================== */
+let PAGES = null;
+async function pagesIndex() {
+  if (PAGES) return PAGES;
+  try {
+    const res = await fetch(new URL('data/quran/pages.json', document.baseURI).href);
+    PAGES = res.ok ? (await res.json()).pages || [] : [];
+  } catch { PAGES = []; }
+  return PAGES;
+}
+
+/** يحوّل الاختيار (صفحة/حزب/جزء/المصحف كله) إلى نطاقات [سورة، من، إلى] */
+async function partsFor(p) {
+  const pages = await pagesIndex();
+  const merge = (rows) => {
+    const out = [];
+    rows.forEach(([s, a, b]) => {
+      const last = out[out.length - 1];
+      if (last && last.s === s && a <= last.b + 1) last.b = Math.max(last.b, b);
+      else out.push({ s, a, b });
+    });
+    return out;
+  };
+  if (p.mode === 'single' || p.mode === 'range') return [{ s: p.s, a: p.a, b: p.mode === 'single' ? p.a : p.b }];
+  if (p.mode === 'surah') return [{ s: p.s, a: 1, b: 0 }];
+  if (p.mode === 'page') {
+    const pg = pages.find((x) => x.p === Number(p.target));
+    return pg ? merge(pg.r) : [{ s: p.s, a: p.a, b: p.b }];
+  }
+  if (p.mode === 'hizb') return merge(pages.filter((x) => x.h === Number(p.target)).flatMap((x) => x.r));
+  if (p.mode === 'juz') return merge(pages.filter((x) => x.j === Number(p.target)).flatMap((x) => x.r));
+  if (p.mode === 'all') return merge(pages.flatMap((x) => x.r));
+  return [{ s: p.s, a: p.a, b: p.b }];
+}
+
 /* ====================== الواجهة ====================== */
 export async function renderStudio(el, params) {
   const idx = await getIndex();
@@ -217,7 +252,10 @@ export async function renderStudio(el, params) {
     r: params.get('r') || state.settings.reciter || recs.default,
     bg: params.get('bg') || 'night',
     rep: Math.min(10, Math.max(1, Number(params.get('rep')) || Number(state.settings.repeat) || 1)),
+    mode: params.get('mode') || 'range',
+    target: Number(params.get('target')) || 0,
   };
+  if (!['single', 'range', 'surah', 'page', 'hizb', 'juz', 'all'].includes(p.mode)) p.mode = 'range';
   if (!recs.reciters.some((x) => x.id === p.r)) p.r = recs.default;
 
   let surah = await getSurah(p.s);
@@ -249,7 +287,18 @@ export async function renderStudio(el, params) {
       </div>
 
       <div class="card pad" style="margin-top:16px">
-        <div class="row" style="gap:10px;flex-wrap:wrap">
+        <div class="field">
+          <label>نطاق التحديد</label>
+          <div class="row wrap-gap" style="gap:6px">
+            ${[['single', 'آية واحدة'], ['range', 'من آية إلى آية'], ['surah', 'سورة كاملة'], ['page', 'صفحة'], ['hizb', 'حزب'], ['juz', 'جزء'], ['all', 'القرآن كامل']]
+              .map(([k, l]) => `<button class="chip ${p.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px" data-target-wrap ${['page', 'hizb', 'juz'].includes(p.mode) ? '' : 'hidden'}>
+          <label data-target-label>رقم ${p.mode === 'hizb' ? 'الحزب' : p.mode === 'juz' ? 'الجزء' : 'الصفحة'}</label>
+          <input class="input" type="number" min="1" max="${p.mode === 'hizb' ? 60 : p.mode === 'juz' ? 30 : 604}" data-target value="${p.target || 1}">
+        </div>
+        <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px" data-range-row ${['single', 'range'].includes(p.mode) ? '' : 'hidden'}>
           <div class="field grow" style="min-width:150px">
             <label>السورة</label>
             <div class="select-wrap">
@@ -262,11 +311,12 @@ export async function renderStudio(el, params) {
             <label>من آية</label>
             <input class="input" type="number" min="1" data-from value="${p.a}">
           </div>
-          <div class="field" style="width:96px">
+          <div class="field" style="width:96px" data-to-wrap ${p.mode === 'single' ? 'hidden' : ''}>
             <label>إلى آية</label>
             <input class="input" type="number" min="1" data-to value="${p.b}">
           </div>
         </div>
+        <p class="tiny muted" data-range-hint style="margin-top:8px"></p>
 
         <div class="field" style="margin-top:12px">
           <label>عدد مرات التكرار</label>
@@ -301,7 +351,7 @@ export async function renderStudio(el, params) {
 
       <div class="card pad" style="margin-top:12px">
         <p class="small muted" style="line-height:1.9">
-          الفيديو يُصنع داخل جهازك بالكامل (بدون سيرفر). الصوت يُحمَّل من everyayah.com عند أول إنشاء.
+          الفيديو يُصنع داخل جهازك بالكامل (بدون سيرفر). الصوت يُحمَّل عند أول إنشاء.
           الصيغة المتاحة تظهر أعلى الزر بعد أول تجربة — MP4 هو الأنسب للمشاركة والتشغيل على الهواتف.
         </p>
       </div>
@@ -324,8 +374,46 @@ export async function renderStudio(el, params) {
     ]);
   } catch { /* تجاهل */ }
 
-  const rangeLabel = () => (p.a === p.b ? `الآية ${p.a}` : `الآيات ${p.a}–${p.b}`);
-  const currentAyahs = () => surah.ayahs.filter((x) => x.n >= p.a && x.n <= p.b);
+  let list = [];
+
+  async function refreshList() {
+    const parts = await partsFor(p);
+    const out = [];
+    for (const pt of parts) {
+      const su = await getSurah(pt.s);
+      const end = pt.b || su.ayahs.length;
+      su.ayahs.filter((x) => x.n >= pt.a && x.n <= end).forEach((x) => {
+        out.push({ s: pt.s, a: x.n, n: x.n, t: x.t, sn: su.name });
+      });
+    }
+    list = out;
+    const hint = el.querySelector('[data-range-hint]');
+    if (hint) {
+      const parts2 = parts.length;
+      const total = list.length;
+      let label = '';
+      if (p.mode === 'page') label = `الصفحة ${p.target || 1}`;
+      else if (p.mode === 'hizb') label = `الحزب ${p.target || 1}`;
+      else if (p.mode === 'juz') label = `الجزء ${p.target || 1}`;
+      else if (p.mode === 'all') label = 'القرآن كامل';
+      else if (p.mode === 'surah') label = `سورة ${surah.name}`;
+      hint.textContent = `${label ? label + ' — ' : ''}${ar(total)} آية${parts2 > 1 ? ` في ${ar(parts2)} مقاطع` : ''}`;
+      if (total > 300) hint.textContent += ' • المقطع طويل جداً، جرّب نطاقاً أصغر';
+    }
+    updateEstimate();
+    drawStatic();
+  }
+
+  const rangeLabel = () => {
+    if (p.mode === 'page') return `الصفحة ${p.target || 1}`;
+    if (p.mode === 'hizb') return `الحزب ${p.target || 1}`;
+    if (p.mode === 'juz') return `الجزء ${p.target || 1}`;
+    if (p.mode === 'all') return 'القرآن كامل';
+    if (p.mode === 'surah') return `سورة ${surah.name}`;
+    if (p.a === p.b) return `الآية ${p.a}`;
+    return `الآيات ${p.a}–${p.b}`;
+  };
+  const currentAyahs = () => list;
 
   function frameAt(t) {
     const ayahs = currentAyahs();
@@ -337,7 +425,7 @@ export async function renderStudio(el, params) {
       bg: p.bg,
       userImage,
       ayah: ay,
-      surahName: surah.name,
+      surahName: (ay && ay.sn) || surah.name,
       rangeLabel: rangeLabel(),
       reciterName: reciterName(p.r),
     };
@@ -378,14 +466,14 @@ export async function renderStudio(el, params) {
   }
 
   function updateEstimate() {
-    const n = p.b - p.a + 1;
+    const n = Math.max(1, list.length);
     const total = n * p.rep;
     estEl.textContent = `${ar(n)} ${n === 1 ? 'آية' : 'آيات'} × ${ar(p.rep)} = ${ar(total)} مقطع صوتي • تقدير المدة ${ar(Math.round(total * 8))} ثانية`;
   }
 
   function syncUrl() {
     const url = new URL(location.href);
-    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}`;
+    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}&mode=${p.mode}&target=${p.target || 0}`;
     history.replaceState(null, '', url);
   }
 
@@ -395,6 +483,7 @@ export async function renderStudio(el, params) {
     p.b = Math.min(Math.max(p.a, p.b), surah.ayahs.length);
     el.querySelector('[data-from]').value = p.a;
     el.querySelector('[data-to]').value = p.b;
+    await refreshList();
     updateEstimate();
     drawStatic();
     syncUrl();
@@ -415,7 +504,7 @@ export async function renderStudio(el, params) {
     previewing = true;
     el.querySelector('[data-preview]').innerHTML = `${icon('pause', 'icon icon-sm')} إيقاف`;
     const ayahs = currentAyahs();
-    const url = audioUrlSync(p.r, p.s, ayahs[0].n);
+    const url = audioUrlSync(p.r, ayahs[0].s, ayahs[0].n);
     const a = document.getElementById('audio');
     a.src = url;
     a.onended = () => stopPreview();
@@ -441,7 +530,7 @@ export async function renderStudio(el, params) {
     try {
       stopPreview();
       setProgress(0.02, 'تجهيز المشهد…');
-      const base = currentAyahs().map((a) => ({ s: p.s, a: a.n, t: a.t, n: a.n }));
+      const base = currentAyahs().map((a) => ({ s: a.s, a: a.n, t: a.t, n: a.n }));
       const ayahs = [];
       for (let i = 0; i < p.rep; i++) ayahs.push(...base);
       const audio = await loadAudio(ayahs, p.r, (v, m) => setProgress(0.02 + v * 0.18, m));
@@ -460,7 +549,7 @@ export async function renderStudio(el, params) {
             bg: p.bg,
             userImage,
             ayah: { n: ay.n, t: ay.t },
-            surahName: surah.name,
+            surahName: ay.sn || surah.name,
             rangeLabel: rangeLabel(),
             reciterName: reciterName(p.r),
           };
@@ -510,7 +599,7 @@ export async function renderStudio(el, params) {
   let lastFile = null;
   const shareLink = () => {
     const url = new URL(location.href);
-    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}`;
+    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}&mode=${p.mode}&target=${p.target || 0}`;
     return url.href;
   };
 
@@ -539,6 +628,30 @@ export async function renderStudio(el, params) {
   });
 
   /* ---------- المدخلات ---------- */
+  el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', async () => {
+    p.mode = b.dataset.mode;
+    el.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+    el.querySelector('[data-target-wrap]').hidden = !['page', 'hizb', 'juz'].includes(p.mode);
+    const label = el.querySelector('[data-target-label]');
+    if (label) label.textContent = `رقم ${p.mode === 'hizb' ? 'الحزب' : p.mode === 'juz' ? 'الجزء' : 'الصفحة'}`;
+    const tInp = el.querySelector('[data-target]');
+    if (tInp) {
+      tInp.max = p.mode === 'hizb' ? 60 : p.mode === 'juz' ? 30 : 604;
+      if (!p.target) p.target = 1;
+      tInp.value = p.target;
+    }
+    el.querySelector('[data-range-row]').hidden = !['single', 'range'].includes(p.mode);
+    el.querySelector('[data-to-wrap]').hidden = p.mode === 'single';
+    syncUrl();
+    await refreshList();
+  }));
+  el.querySelector('[data-target]')?.addEventListener('change', async (e) => {
+    const max = p.mode === 'hizb' ? 60 : p.mode === 'juz' ? 30 : 604;
+    p.target = Math.min(max, Math.max(1, Number(e.target.value) || 1));
+    e.target.value = p.target;
+    syncUrl();
+    await refreshList();
+  });
   el.querySelector('[data-surah]').addEventListener('change', async (e) => {
     p.s = Number(e.target.value);
     p.a = 1;
@@ -587,8 +700,7 @@ export async function renderStudio(el, params) {
   });
 
   drawBgs();
-  updateEstimate();
-  drawStatic();
+  await refreshList();
   syncUrl();
 
   // تنظيف عند مغادرة الصفحة

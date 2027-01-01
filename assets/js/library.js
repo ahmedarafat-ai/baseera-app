@@ -89,15 +89,7 @@ export async function renderLibrary(el) {
         </button>`).join('')}
       </div>
 
-      <div class="card pad" style="margin-top:18px">
-        <div class="row" style="gap:8px;align-items:flex-start">
-          <span class="sr-ic" style="background:var(--gold-soft);color:var(--gold)">${icon('shield', 'icon icon-sm')}</span>
-          <div class="sr-body">
-            <div class="sr-title">المصدر والترخيص</div>
-            <div class="sr-sub" style="line-height:1.9">نصوص الكتب التراثية ملك عام — مؤلفوها ماتوا من قرون. المصدر الرقمي لكل كتاب مكتوب في صفحته، وكلها من مستودع <b>hadith-api</b> على GitHub بترخيص <b>Unlicense</b> (إهداء للملكية العامة). الكتب الكبيرة تُنزَّل عند أول فتح مرة واحدة وتُحفظ على جهازك للقراءة بدون إنترنت.</div>
-          </div>
-        </div>
-      </div>
+      
     </div>`;
 
   el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));

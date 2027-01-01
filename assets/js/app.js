@@ -2,10 +2,13 @@
 
 import { state, save, setSetting, subscribe, touchStreak, todayKey, addPoints } from './store.js';
 import { route, setRenderer, go, refresh } from './router.js';
-import { esc, icon, ar, toast, h, sheet, fmtTime, fmtDuration, download } from './ui.js';
+import { esc, icon, ar, toast, h, sheet, fmtTime, fmtDuration, download, buzz } from './ui.js';
 import { getIndex, getSurah, audioUrl, audioUrlSync, preloadAudioMeta, reciterName, posToGlobal } from './quran.js';
 import { cityById, methodById, nextPrayer, hijriDate, weekdayAr, PRAYERS } from './prayer.js';
 import * as reader from './reader.js';
+import * as mushaf from './mushaf.js';
+import { mountSplash } from './splash.js';
+import { isNative, pushSchedule } from './native.js';
 import * as games from './games.js';
 import * as adhkar from './adhkar.js';
 import * as settingsScreens from './settings.js';
@@ -20,10 +23,13 @@ import { renderProfile } from './profile.js';
 import { renderCards } from './cards.js';
 import { renderLibrary } from './library.js';
 import { mountHero } from './header.js';
-import { ringFajr, alarmEnabled, alarmRinging, alarmDayOk } from './alarm.js';
+import { ringFajr, alarmEnabled, alarmRinging, alarmDayOk, chime } from './alarm.js';
 import { schedulePush, isSignedIn } from './sync.js';
 import { renderTasmee3 } from './tasmee3.js';
 import { renderFasting } from './fasting.js';
+import { renderTeachList, renderTeachTopic } from './teach.js';
+import { adhkarCfg } from './settings.js';
+import { showAdhanScreen, renderAdhanRoute, adhanScreenOpen } from './adhan-screen.js';
 
 let heroStop = null;
 
@@ -37,6 +43,7 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? '#08120f' : '#0b3d2e');
   document.documentElement.style.setProperty('--quran-size', (state.settings.quranSize || 27) + 'px');
+  document.documentElement.style.setProperty('--mp-size', (state.settings.pageSize || 24) + 'px');
 }
 
 function trackerStreak() {
@@ -231,7 +238,6 @@ async function renderHome(el) {
           <div class="row between" style="gap:10px">
             <div class="col" style="gap:0">
               <span class="strong">اللهم صلِّ على نبينا محمد ﷺ</span>
-              <span class="small muted">أرسلت ${ar(state.settings.salawatCount || 0)} مرة${state.settings.salawatOn ? ` • كل ${ar(state.settings.salawatEvery)} دقيقة` : ' • التذكير متوقف'}</span>
             </div>
             <span class="btn btn-gold btn-sm">صلِّ الآن</span>
           </div>
@@ -263,8 +269,20 @@ async function renderHome(el) {
         </div>
       </section>
 
+      ${isNative() ? '' : `<section class="section">
+        <div class="card pad" style="border-color:var(--brand-soft);background:linear-gradient(150deg,var(--surface),var(--brand-soft))">
+          <div class="row" style="gap:12px;align-items:flex-start">
+            <span class="sr-ic" style="background:var(--surface);color:var(--brand)">${icon('download', 'icon icon-sm')}</span>
+            <div class="grow">
+              <div class="strong">تطبيق أندرويد — الأذان يشتغل والتطبيق مقفول</div>
+              <p class="small muted" style="margin-top:6px;line-height:1.7">نفس بصيرة كتطبيق مثبّت، مع أذان في الخلفية وإشعار بالوقت المتبقي. ٦.٣ ميجا، ويعمل بدون إنترنت.</p>
+              <a class="btn btn-primary btn-sm" href="download/baseera.apk" download style="margin-top:10px">${icon('download', 'icon icon-sm')} حمّل الـAPK</a>
+            </div>
+          </div>
+        </div>
+      </section>`}
+
       <div id="install-slot" style="margin-top:18px"></div>
-      <p class="tiny muted center" style="margin:22px 0 4px">بصيرة • النص والأذكار والمواقيت بدون إنترنت — التلاوة تحتاج اتصالاً</p>
       <p class="tiny center" style="margin:0 0 10px">تصميم وتطوير: <a href="https://github.com/ahmedarafat-ai" target="_blank" rel="noopener" style="font-weight:700">أحمد عرفات ممدوح</a></p>
     </div>`;
 
@@ -276,7 +294,7 @@ async function renderHome(el) {
     state.settings.salawatLast = Date.now();
     save();
     addPoints(1);
-    toast(`صلّى الله عليه وسلم — ${state.settings.salawatCount} مرة`);
+    buzz(8);
     const sub = el.querySelector('[data-salawat] .small');
     if (sub) sub.textContent = `أرسلت ${state.settings.salawatCount} مرة${state.settings.salawatOn ? ` • كل ${state.settings.salawatEvery} دقيقة` : ' • التذكير متوقف'}`;
   });
@@ -286,7 +304,7 @@ async function renderHome(el) {
       const url = await audioUrl(state.settings.reciter, ayah.s, ayah.a);
       const a = document.getElementById('audio');
       a.src = url;
-      a.play().then(() => toast(`تلاوة: ${reciterName(state.settings.reciter)}`)).catch(() => toast('تعذر التشغيل'));
+      a.play().catch(() => toast('تعذر التشغيل'));
     });
     el.querySelector('[data-share]').addEventListener('click', async () => {
       const text = `﴿ ${ayah.text} ﴾\n[سورة ${ayah.name}: ${ayah.a}]`;
@@ -397,7 +415,7 @@ function renderInstallSlot(slot) {
 
 /* ====================== التوجيه ====================== */
 const NAV_MAP = {
-  home: 'home', quran: 'quran', surah: 'quran', search: 'quran',
+  home: 'home', quran: 'quran', surah: 'quran', search: 'quran', mushaf: 'quran',
   studio: 'studio', games: 'games', chat: 'chat', more: 'more',
   prayer: 'more', qibla: 'more', tasbih: 'more', adhkar: 'more',
   bookmarks: 'more', settings: 'more', about: 'more',
@@ -418,6 +436,7 @@ async function render() {
   const view = document.getElementById('view');
   const token = ++renderToken;
   setActiveTab(r.name);
+  try { mountDhikrBubble(); } catch { /* تجاهل */ }
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 
   try {
@@ -432,6 +451,16 @@ async function render() {
         break;
       case 'surah':
         await reader.renderReader(view, r.parts[0], r.parts[1]);
+        break;
+      case 'mushaf':
+        await mushaf.renderMushaf(view, r.parts[0]);
+        break;
+      case 'teach':
+        if (r.parts[0]) await renderTeachTopic(view, r.parts[0]);
+        else await renderTeachList(view);
+        break;
+      case 'adhan':
+        await renderAdhanRoute(view, r.params);
         break;
       case 'search':
         await reader.renderSearch(view, r.params.get('q') || '');
@@ -535,6 +564,7 @@ let lastSalawatAt = 0;
 
 async function tickNotifications() {
   const now = new Date();
+  try { tickAdhkar(now); } catch { /* تجاهل */ }
   const city = cityById(state.settings.city);
   const method = methodById(state.settings.method);
 
@@ -633,9 +663,100 @@ async function tickNotifications() {
   }
 }
 
+/* ---------- أذكار: تنبيهات يومية وأذكار عائمة ---------- */
+const FLOAT_DHIKR = [
+  'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيم',
+  'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ',
+  'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّد',
+  'أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ',
+  'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ',
+  'سُبْحَانَ اللهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللهُ وَاللهُ أَكْبَر',
+  'حَسْبِيَ اللهُ وَنِعْمَ الْوَكِيل',
+];
+const FLOAT_EVERY = { high: 30, mid: 60, low: 120, rare: 240 };
+let lastAdhkarKey = {};
+let lastFloatAt = 0;
+
+let bubbleEl = null;
+let bubbleIdx = 0;
+let bubbleTimer = 0;
+
+/** الفقاعة العائمة: تظهر داخل التطبيق، تذكّرك بالذكر، والضغط عليها يفتح الأذكار */
+function mountDhikrBubble() {
+  const cfg = adhkarCfg();
+  if (!cfg.float) {
+    if (bubbleEl) { bubbleEl.remove(); bubbleEl = null; }
+    clearInterval(bubbleTimer);
+    return;
+  }
+  if (bubbleEl) return;
+  bubbleEl = document.createElement('div');
+  bubbleEl.className = 'dhikr-bubble';
+  bubbleEl.innerHTML = `<span class="db-text" data-db-text></span><span class="db-dot" data-db-dot></span>`;
+  document.body.appendChild(bubbleEl);
+  const paint = () => {
+    const t = bubbleEl.querySelector('[data-db-text]');
+    if (t) t.textContent = FLOAT_DHIKR[bubbleIdx % FLOAT_DHIKR.length];
+  };
+  bubbleIdx = Math.floor(Math.random() * FLOAT_DHIKR.length);
+  paint();
+  const every = (FLOAT_EVERY[cfg.rate] || 120) * 60000;
+  clearInterval(bubbleTimer);
+  bubbleTimer = setInterval(() => { bubbleIdx += 1; paint(); }, every);
+  bubbleEl.addEventListener('click', () => {
+    buzz(8);
+    go('#/adhkar');
+  });
+  // سحب الفقاعة بين الحافتين
+  let side = localStorage.getItem('baseera.bubbleSide') || 'right';
+  bubbleEl.classList.add(side === 'left' ? 'side-left' : 'side-right');
+  bubbleEl.addEventListener('dblclick', () => {
+    side = side === 'right' ? 'left' : 'right';
+    localStorage.setItem('baseera.bubbleSide', side);
+    bubbleEl.classList.toggle('side-left', side === 'left');
+    bubbleEl.classList.toggle('side-right', side === 'right');
+  });
+}
+
+function refreshBubble() { mountDhikrBubble(); }
+
+function tickAdhkar(now) {
+  const cfg = adhkarCfg();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const key = todayKey(now);
+  const labels = { morning: 'أذكار الصباح', evening: 'أذكار المساء', sleep: 'أذكار النوم' };
+  [['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['sleep', 'أذكار النوم']].forEach(([k, label]) => {
+    const c = cfg[k];
+    if (!c || !c.on) return;
+    if (c.time !== hhmm) return;
+    if (lastAdhkarKey[k] === key) return;
+    lastAdhkarKey[k] = key;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('بصيرة — ' + label, { body: 'حان وقت ' + label, icon: 'assets/icons/icon-192.png' }); } catch { /* تجاهل */ }
+    } else {
+      toast('حان وقت ' + label, 5000);
+    }
+    if (bubbleEl) {
+      const t = bubbleEl.querySelector('[data-db-text]');
+      if (t) t.textContent = 'حان وقت ' + label + ' — اضغط';
+      bubbleEl.classList.add('pulse');
+      setTimeout(() => bubbleEl && bubbleEl.classList.remove('pulse'), 12000);
+    }
+    if (cfg.sound) { try { chime(); } catch { /* تجاهل */ } }
+    if (cfg.screen) go('#/adhkar');
+  });
+}
+
 function playAdhanNow(prayerId) {
+  if (isNative()) return; // تطبيق أندرويد يشغّل الأذان بنفسه
   const p = PRAYERS.find((x) => x.id === prayerId);
   settingsScreens.playAdhan(prayerId);
+  showAdhanScreen({
+    name: p ? p.name : 'الصلاة',
+    timeText: fmtTime(new Date()),
+    iqamaMinutes: settingsScreens.adhanFor(prayerId).iqama || 0,
+    onStop: () => { try { document.getElementById('audio').pause(); } catch { /* تجاهل */ } },
+  });
   toast(`حان وقت صلاة ${p ? p.name : ''} 🕌`, 4000);
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
@@ -685,6 +806,7 @@ function initChrome() {
 }
 
 function registerSW() {
+  if (isNative()) return;
   if (!('serviceWorker' in navigator)) return;
   const swUrl = new URL('sw.js', document.baseURI).href;
   navigator.serviceWorker.register(swUrl).catch((e) => console.warn('تعذر تسجيل عامل الخدمة', e));
@@ -702,6 +824,7 @@ function unlockAudio() {
 }
 
 function init() {
+  mountSplash();
   applyTheme();
   initChrome();
   document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
@@ -711,9 +834,13 @@ function init() {
   subscribe(() => {
     /* الحالة تُقرأ عند الرسم، والمزامنة بتحصل في الخلفية لو فيه حساب */
     try { schedulePush(); } catch { /* تجاهل */ }
+    try { pushSchedule(); } catch { /* تجاهل */ }
   });
   render();
   registerSW();
+  pushSchedule();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pushSchedule(); });
+  setInterval(pushSchedule, 6 * 60 * 60 * 1000);
   setInterval(tickNotifications, 30000);
   setTimeout(tickNotifications, 3000);
 

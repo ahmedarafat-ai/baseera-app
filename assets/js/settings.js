@@ -6,11 +6,41 @@ import { chime, alarmCfg, setAlarm, toneList, previewTone, stopTone, ringFajr, A
 import { openAccountSheet, isSignedIn, account } from './sync.js';
 import { t } from './gender.js';
 import { CITIES, METHODS, PRAYERS, cityById, methodById, prayerTimes, nextPrayer, hijriDate, weekdayAr, qiblaBearing, distanceToKaaba } from './prayer.js';
-import { getReciters } from './quran.js';
+import { getReciters, currentRiwaya, riwayaName } from './quran.js';
+import { openMushafSettings } from './mushaf.js';
+import { openOfflineSheet } from './offline-ui.js';
+import { isNative, nativeStatus, testAdhan, testPre, testFajr, openExactSettings, openNotificationSettings, setNativePrefs, pushAlarmCfg } from './native.js';
+import { ADHAN_LOOKS, adhanLook, showAdhanScreen } from './adhan-screen.js';
 import { go, refresh } from './router.js';
 import { esc, icon, ar, toast, h, sheet, fmtTime, fmtDuration, buzz } from './ui.js';
 
 const audio = () => document.getElementById('audio');
+
+/** وصف قصير للطبعة المختارة يظهر في صف الإعدادات */
+function editionLabel() {
+  const id = currentRiwaya();
+  return `${riwayaName(id)} — ${id === 'hafs' ? 'مصحف المدينة ٦٠٤ صفحة' : 'عرض آية آية'}`;
+}
+
+/** إعدادات الأذكار — قيم افتراضية محفوظة */
+export function adhkarCfg() {
+  const c = state.settings.adhkarCfg || {};
+  return {
+    screen: c.screen !== false,
+    auto: !!c.auto,
+    sound: c.sound !== false,
+    float: !!c.float,
+    rate: c.rate || 'low',
+    morning: { on: c.morning ? c.morning.on !== false : true, time: (c.morning && c.morning.time) || '09:00' },
+    evening: { on: c.evening ? c.evening.on !== false : true, time: (c.evening && c.evening.time) || '19:00' },
+    sleep: { on: !!(c.sleep && c.sleep.on), time: (c.sleep && c.sleep.time) || '22:30' },
+  };
+}
+
+export function setAdhkar(patch) {
+  state.settings.adhkarCfg = { ...adhkarCfg(), ...patch };
+  save();
+}
 
 /* ---------- مكتبة الأذان ---------- */
 let adhanList = null;
@@ -156,6 +186,68 @@ export async function renderPrayer(el) {
         <div class="card pad" style="margin-top:14px">
           <div class="row between">
             <div class="col" style="gap:0">
+              <span class="strong">مظاهر الأذان</span>
+              <span class="small muted" data-look-name>المظهر الحالي (${esc(adhanLook().name)})</span>
+            </div>
+            <span class="look-swatch" data-look-dot style="width:64px;height:44px;border-radius:12px;background:linear-gradient(160deg, ${adhanLook().sky[0]}, ${adhanLook().sky[1]})">
+              <span style="color:${adhanLook().accent};font-size:13px">بصيرة</span>
+            </span>
+          </div>
+          <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" data-look-preview>${icon('eye', 'icon icon-sm')} عرض</button>
+            <button class="btn btn-ghost btn-sm" data-look-change>${icon('image', 'icon icon-sm')} تغيير</button>
+          </div>
+          <p class="tiny muted" style="margin-top:10px;line-height:1.7">
+            شاشة كاملة تظهر عند الأذان: اسم الصلاة ووقتها، والدعاء، وعدّاد الإقامة.
+          </p>
+        </div>
+
+        <div class="card pad" style="margin-top:14px">
+          <div class="row between">
+            <div class="col" style="gap:0">
+              <span class="strong">الأذكار</span>
+              <span class="small muted">شاشة التنبيه والتنبيهات اليومية</span>
+            </div>
+            <span style="color:var(--gold)">${icon('heart', 'icon icon-sm')}</span>
+          </div>
+          ${(() => { const c = adhkarCfg(); return `
+          <div class="row between" style="margin-top:12px">
+            <span class="small">عرض شاشة الأذكار أثناء التنبيه</span>
+            <button class="switch ${c.screen ? 'on' : ''}" data-adh="screen"></button>
+          </div>
+          <div class="row between" style="margin-top:10px">
+            <span class="small">التشغيل التلقائي للأذكار الصوتية</span>
+            <button class="switch ${c.auto ? 'on' : ''}" data-adh="auto"></button>
+          </div>
+          <div class="row between" style="margin-top:10px">
+            <span class="small">تفعيل التنبيه الصوتي</span>
+            <button class="switch ${c.sound ? 'on' : ''}" data-adh="sound"></button>
+          </div>
+          <div class="hr" style="margin:14px 0 10px"></div>
+          ${[['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['sleep', 'أذكار النوم']].map(([k, label]) => `
+            <div class="row between" style="margin-top:8px;gap:8px">
+              <span class="small grow">${label}</span>
+              <input class="input" type="time" style="width:104px" data-adh-time="${k}" value="${c[k].time}">
+              <button class="switch ${c[k].on ? 'on' : ''}" data-adh-on="${k}"></button>
+            </div>`).join('')}
+          <div class="row between" style="margin-top:14px">
+            <span class="small">تفعيل الأذكار العائمة</span>
+            <button class="switch ${c.float ? 'on' : ''}" data-adh="float"></button>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>معدل ظهور الأذكار العائمة</label>
+            <div class="row wrap-gap" style="gap:6px">
+              ${[['high', 'عالي — كل ٣٠ دقيقة'], ['mid', 'متوسط — كل ساعة'], ['low', 'منخفض — كل ساعتين'], ['rare', 'نادر — كل ٤ ساعات']].map(([k, l]) => `<button class="chip ${c.rate === k ? 'on' : ''}" data-adh-rate="${k}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <p class="tiny muted" style="margin-top:10px;line-height:1.7">
+            الفقاعة العائمة تظهر داخل بصيرة فقط، لا فوق التطبيقات الأخرى. التنبيهات اليومية تعمل والتطبيق مفتوح. ربط الساعات الذكية غير مدعوم.
+          </p>`; })()}
+        </div>
+
+        <div class="card pad" style="margin-top:14px">
+          <div class="row between">
+            <div class="col" style="gap:0">
               <span class="strong">منبه الفجر</span>
               <span class="small muted" data-alarm-summary>${alarmSummary()}</span>
             </div>
@@ -166,7 +258,7 @@ export async function renderPrayer(el) {
             <button class="btn btn-ghost btn-sm" data-alarm-test>${icon('bell', 'icon icon-sm')} تجربة</button>
           </div>
           <p class="tiny muted" style="margin-top:10px;line-height:1.7">
-            المنبه يعمل والتطبيق مفتوح فقط، مثل الأذان — لا يمكن لمتصفح أن يرن والتطبيق مغلق.
+            ${isNative() ? 'في تطبيق أندرويد المنبه يرن والتطبيق مقفول (صوت متكرر وشاشة كاملة).' : 'في المتصفح يعمل المنبه والتطبيق مفتوح فقط — لا يمكن لمتصفح أن يرن والتطبيق مغلق.'}
             تقدر تختار نغمته، وتحدد عدد أسئلة لازم تجاوبها قبل ما يقف، وأيام التكرار.
           </p>
         </div>
@@ -177,7 +269,7 @@ export async function renderPrayer(el) {
         </p>
       </div>`;
 
-    el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
+      el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
     el.querySelector('[data-dua-copy]')?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(DUA_AFTER_ADHAN);
@@ -200,12 +292,67 @@ export async function renderPrayer(el) {
       save();
       e.currentTarget.classList.toggle('on', state.alarm.on);
       draw();
-      toast(state.alarm.on ? 'منبه الفجر مُفعّل — يرن والتطبيق مفتوح' : 'منبه الفجر متوقف');
+      if (isNative()) pushAlarmCfg();
+      toast(state.alarm.on ? (isNative() ? 'منبه الفجر مُفعّل — يرن والتطبيق مقفول' : 'منبه الفجر مُفعّل — يرن والتطبيق مفتوح') : 'منبه الفجر متوقف');
     });
     el.querySelector('[data-alarm-test]').addEventListener('click', () => ringFajr());
     el.querySelector('[data-alarm-settings]').addEventListener('click', () => alarmSheet(() => draw()));
     el.querySelector('[data-iqama-play]')?.addEventListener('click', () => playIqama(activeIqamaPrayer));
     el.querySelector('[data-adhan-settings]').addEventListener('click', adhanSettings);
+    el.querySelector('[data-look-preview]').addEventListener('click', () => {
+      showAdhanScreen({ name: 'الظهر', timeText: fmtTime(new Date()), iqamaMinutes: adhanFor('dhuhr').iqama || 0 });
+    });
+    el.querySelector('[data-look-change]').addEventListener('click', pickLook);
+    el.querySelectorAll('[data-adh]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.adh;
+      const c = adhkarCfg();
+      setAdhkar({ [k]: !c[k] });
+      b.classList.toggle('on', !c[k]);
+      toast(!c[k] ? 'تم التفعيل' : 'تم الإيقاف');
+    }));
+    el.querySelectorAll('[data-adh-on]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.adhOn;
+      const c = adhkarCfg();
+      setAdhkar({ [k]: { ...c[k], on: !c[k].on } });
+      b.classList.toggle('on', !c[k].on);
+    }));
+    el.querySelectorAll('[data-adh-time]').forEach((inp) => inp.addEventListener('change', () => {
+      const k = inp.dataset.adhTime;
+      const c = adhkarCfg();
+      setAdhkar({ [k]: { ...c[k], time: inp.value || c[k].time } });
+      toast('تم حفظ وقت ' + (k === 'morning' ? 'الصباح' : k === 'evening' ? 'المساء' : 'النوم'));
+    }));
+    el.querySelectorAll('[data-adh-rate]').forEach((b) => b.addEventListener('click', () => {
+      setAdhkar({ rate: b.dataset.adhRate });
+      el.querySelectorAll('[data-adh-rate]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+  }
+
+  function pickLook() {
+    const body = h(`<div class="col" style="gap:12px">
+      <div class="look-grid">${ADHAN_LOOKS.map((l) => `<button class="look-card ${adhanLook().id === l.id ? 'on' : ''}" data-look="${l.id}">
+        <span class="look-swatch" style="background:linear-gradient(160deg, ${l.sky[0]}, ${l.sky[1]})"><span style="color:${l.accent}">بصيرة</span></span>
+        <span class="look-name">${esc(l.name)}</span>
+      </button>`).join('')}</div>
+      <button class="btn btn-ghost btn-sm" data-look-try>${icon('eye', 'icon icon-sm')} معاينة المظهر المختار</button>
+    </div>`);
+    const sh = sheet('مظاهر الأذان', body);
+    const pick = (id) => {
+      setSetting('adhanLook', id);
+      save();
+      body.querySelectorAll('[data-look]').forEach((x) => x.classList.toggle('on', x.dataset.look === id));
+      const l = ADHAN_LOOKS.find((x) => x.id === id);
+      const nameNode = el.querySelector('[data-look-name]');
+      if (nameNode) nameNode.textContent = `المظهر الحالي (${l.name})`;
+      const dot = el.querySelector('[data-look-dot]');
+      if (dot) dot.style.background = `linear-gradient(160deg, ${l.sky[0]}, ${l.sky[1]})`;
+      toast('تم اختيار مظهر ' + l.name);
+    };
+    body.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.look)));
+    body.querySelector('[data-look-try]').addEventListener('click', () => {
+      sh.close();
+      showAdhanScreen({ name: 'الظهر', timeText: fmtTime(new Date()), iqamaMinutes: adhanFor('dhuhr').iqama || 0 });
+    });
   }
 
   function pickCity() {
@@ -807,38 +954,38 @@ export function renderQibla(el) {
 const PHRASES = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَهَ إِلَّا اللَّهُ', 'أَسْتَغْفِرُ اللَّهَ', 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ'];
 
 export function renderTasbih(el) {
-  const t = state.tasbih;
+  const tb = state.tasbih;
 
   function draw() {
-    const pct = Math.min(100, Math.round((t.count / t.target) * 100));
+    const pct = Math.min(100, Math.round((tb.count / tb.target) * 100));
     el.innerHTML = `
       <div class="wrap fade-in">
         <div class="reader-bar">
           <button class="icon-btn" data-back>${icon('chevron-right')}</button>
           <div class="grow col" style="gap:0">
             <span class="strong">السبحة</span>
-            <span class="tiny muted">إجمالي تسبيحاتك: ${ar(t.total || 0)}</span>
+            <span class="tiny muted">إجمالي تسبيحاتك: ${ar(tb.total || 0)}</span>
           </div>
           <button class="icon-btn" data-reset title="تصفير">${icon('refresh')}</button>
         </div>
 
         <div class="center" style="margin-top:22px">
-          <p style="font-family:var(--font-quran);font-size:26px;line-height:1.9">${esc(PHRASES[t.phrase])}</p>
+          <p style="font-family:var(--font-quran);font-size:26px;line-height:1.9">${esc(PHRASES[tb.phrase])}</p>
           <button data-tap style="position:relative;width:230px;height:230px;margin:18px auto;border-radius:50%;
             background:conic-gradient(var(--brand) ${pct}%, var(--surface-3) 0);display:grid;place-items:center;box-shadow:var(--shadow)">
             <span style="width:206px;height:206px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex-direction:column">
-              <span style="font-size:52px;font-weight:800;line-height:1">${t.count}</span>
-              <span class="small muted">من ${t.target}</span>
+              <span style="font-size:52px;font-weight:800;line-height:1">${tb.count}</span>
+              <span class="small muted">من ${tb.target}</span>
             </span>
           </button>
           <p class="small muted">${t('اضغط', 'اضغطي')} الدائرة للتسبيح</p>
         </div>
 
         <div class="row wrap-gap" style="gap:6px;justify-content:center;margin-top:22px">
-          ${[33, 99, 100].map((n) => `<button class="chip ${t.target === n ? 'on' : ''}" data-target="${n}">${ar(n)}</button>`).join('')}
+          ${[33, 99, 100].map((n) => `<button class="chip ${tb.target === n ? 'on' : ''}" data-target="${n}">${ar(n)}</button>`).join('')}
         </div>
         <div class="row wrap-gap" style="gap:6px;justify-content:center;margin-top:10px">
-          ${PHRASES.map((p, i) => `<button class="chip ${t.phrase === i ? 'on' : ''}" data-phrase="${i}">${esc(p)}</button>`).join('')}
+          ${PHRASES.map((p, i) => `<button class="chip ${tb.phrase === i ? 'on' : ''}" data-phrase="${i}">${esc(p)}</button>`).join('')}
         </div>
       </div>`;
 
@@ -850,13 +997,13 @@ export function renderTasbih(el) {
       toast('تم التصفير');
     });
     el.querySelector('[data-tap]').addEventListener('click', () => {
-      t.count += 1;
-      t.total = (t.total || 0) + 1;
+      tb.count += 1;
+      tb.total = (tb.total || 0) + 1;
       buzz(10);
-      if (t.count === t.target) {
+      if (tb.count === tb.target) {
         addPoints(5);
-        toast(`أتممت ${ar(t.target)} ✅`);
-        t.count = 0;
+        toast(`أتممت ${ar(tb.target)} ✅`);
+        tb.count = 0;
         save();
       } else {
         save();
@@ -864,14 +1011,14 @@ export function renderTasbih(el) {
       draw();
     });
     el.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => {
-      t.target = Number(b.dataset.target);
-      t.count = 0;
+      tb.target = Number(b.dataset.target);
+      tb.count = 0;
       save();
       draw();
     }));
     el.querySelectorAll('[data-phrase]').forEach((b) => b.addEventListener('click', () => {
-      t.phrase = Number(b.dataset.phrase);
-      t.count = 0;
+      tb.phrase = Number(b.dataset.phrase);
+      tb.count = 0;
       save();
       draw();
     }));
@@ -897,6 +1044,7 @@ export function renderMore(el) {
     { icon: 'compass', title: 'اتجاه القبلة', sub: 'بالبوصلة أو بالزاوية', to: '#/qibla' },
     { icon: 'beads', title: 'السبحة', sub: 'عدّاد التسبيح', to: '#/tasbih' },
     { icon: 'heart', title: 'الأذكار والأدعية', sub: 'صباح ومساء ونوم وهمّ', to: '#/adhkar' },
+    { icon: 'book-open', title: 'تعليم الإسلام', sub: 'الوضوء والصلاة والطهارة والصيام', to: '#/teach' },
     { icon: 'bookmark', title: 'المحفوظات', sub: `${ar(state.bookmarks.length)} آية`, to: '#/bookmarks' },
     { icon: 'chat', title: 'المساعد الذكي', sub: 'اسأل عن أي موضوع', to: '#/chat' },
     { icon: 'settings', title: 'الإعدادات', sub: 'المظهر والتلاوة والمساعد', to: '#/settings' },
@@ -970,6 +1118,43 @@ export async function renderSettings(el) {
           </div>
         </div>
 
+        ${isNative() ? `<div class="card pad" style="margin:12px 0" data-native-card>
+          <div class="row between" style="gap:10px">
+            <span class="strong">الأذان في الخلفية</span>
+            <span class="pill" data-native-state>…</span>
+          </div>
+          <p class="small muted" data-native-next style="margin-top:6px;line-height:1.7">التطبيق يجدول الأذان بنفسه ويشتغل وهو مقفول.</p>
+          <div class="row wrap-gap" style="gap:8px;margin-top:10px">
+            <button class="btn btn-soft btn-sm" data-test-adhan>جرّب الأذان بعد دقيقة</button>
+            <button class="btn btn-ghost btn-sm" data-test-pre>جرّب التنبيه القبلي بعد ٣٠ ثانية</button>
+            <button class="btn btn-ghost btn-sm" data-test-fajr>جرّب منبه الفجر بعد ٣٠ ثانية</button>
+            <button class="btn btn-ghost btn-sm" data-exact>إذن المنبه الدقيق</button>
+            <button class="btn btn-ghost btn-sm" data-notif>الإشعارات</button>
+          </div>
+          <div class="setting-row" style="border:0;padding:10px 0 0">
+            <div class="sr-body"><div class="sr-title">تذكير قبل الصلاة</div><div class="sr-sub">تنبيه «اقتربت صلاة …»</div></div>
+            <div class="row wrap-gap" style="gap:6px">
+              ${[5, 10, 15, 20, 30].map((m) => `<button class="chip ${((nativeStatus() || {}).preMinutes || 15) === m ? 'on' : ''}" data-pre="${m}">${ar(m)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="setting-row" style="border:0;padding:6px 0 0">
+            <div class="sr-body"><div class="sr-title">إشعار دائم بالصلاة القادمة</div><div class="sr-sub">يعرض الوقت المتبقي في شريط الإشعارات</div></div>
+            <button class="switch ${(nativeStatus() || {}).countdown !== false ? 'on' : ''}" data-countdown></button>
+          </div>
+        </div>` : ''}
+
+        <div class="setting-row" data-offline-audio style="cursor:pointer">
+          <span class="sr-ic">${icon('download', 'icon icon-sm')}</span>
+          <div class="sr-body"><div class="sr-title">التلاوة بدون إنترنت</div><div class="sr-sub">نزّل صوت السور على جهازك</div></div>
+          ${icon('chevron-left', 'icon icon-sm')}
+        </div>
+
+        <div class="setting-row" data-edition style="cursor:pointer">
+          <span class="sr-ic">${icon('book-open', 'icon icon-sm')}</span>
+          <div class="sr-body"><div class="sr-title">طبعة المصحف</div><div class="sr-sub" data-edition-sub>${esc(editionLabel())}</div></div>
+          ${icon('chevron-left', 'icon icon-sm')}
+        </div>
+
         <div class="setting-row">
           <span class="sr-ic">${icon('book', 'icon icon-sm')}</span>
           <div class="sr-body"><div class="sr-title">حجم خط الآيات</div></div>
@@ -1036,6 +1221,45 @@ export async function renderSettings(el) {
     </div>`;
 
   el.querySelector('[data-back]').addEventListener('click', () => go('#/more'));
+  el.querySelector('[data-offline-audio]').addEventListener('click', () => {
+    openOfflineSheet(state.lastRead.surah || 1);
+  });
+  if (isNative()) {
+    const st = nativeStatus() || {};
+    const pill = el.querySelector('[data-native-state]');
+    const next = el.querySelector('[data-native-next]');
+    if (pill) {
+      const ok = st.exact !== false;
+      pill.className = 'pill ' + (ok ? 'ok' : 'gold');
+      pill.textContent = ok ? 'شغال' : 'محتاج إذن المنبه الدقيق';
+    }
+    if (next && st.next) next.textContent = `الأذان القادم: ${st.next}`;
+    el.querySelector('[data-test-adhan]')?.addEventListener('click', () => {
+      testAdhan(60);
+      toast('أقفل التطبيق — الأذان هيشتغل بعد دقيقة');
+    });
+    el.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => {
+      const m = Number(b.dataset.pre);
+      setNativePrefs({ preMinutes: m });
+      el.querySelectorAll('[data-pre]').forEach((x) => x.classList.toggle('on', x === b));
+      toast(`تذكير قبل الصلاة بـ${ar(m)} دقيقة`);
+    }));
+    el.querySelector('[data-test-pre]')?.addEventListener('click', () => { testPre(30); toast('التنبيه القبلي بعد ٣٠ ثانية — اقفل الشاشة'); });
+    el.querySelector('[data-test-fajr]')?.addEventListener('click', () => { testFajr(30); toast('منبه الفجر بعد ٣٠ ثانية — اقفل الشاشة'); });
+    el.querySelector('[data-countdown]')?.addEventListener('click', (e) => {
+      const on = !e.currentTarget.classList.contains('on');
+      e.currentTarget.classList.toggle('on', on);
+      setNativePrefs({ countdown: on });
+    });
+    el.querySelector('[data-exact]')?.addEventListener('click', () => openExactSettings());
+    el.querySelector('[data-notif]')?.addEventListener('click', () => openNotificationSettings());
+  }
+  el.querySelector('[data-edition]').addEventListener('click', () => {
+    openMushafSettings(() => {
+      const sub = el.querySelector('[data-edition-sub]');
+      if (sub) sub.textContent = editionLabel();
+    });
+  });
   el.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
     setSetting('theme', b.dataset.theme);
     document.documentElement.dataset.theme = b.dataset.theme;

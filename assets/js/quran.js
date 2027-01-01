@@ -1,5 +1,7 @@
 /* quran.js — تحميل بيانات المصحف، البحث، التلاوات */
 
+import { state } from './store.js';
+
 const ROOT = new URL('../../', import.meta.url);
 const DATA = new URL('data/quran/', ROOT);
 
@@ -56,19 +58,80 @@ export async function getSurahMeta(n) {
   return idx.find((s) => s.n === Number(n));
 }
 
+/* ---------- الروايات ---------- */
+export const EDITIONS = {
+  hafs: { id: 'hafs', name: 'حفص عن عاصم', sub: 'مصحف المدينة — ٦٠٤ صفحة', file: null },
+  warsh: { id: 'warsh', name: 'ورش عن نافع', sub: 'نص مصحف المدينة — عرض آية آية', file: 'editions/warsh.json' },
+  qalun: { id: 'qalun', name: 'قالون عن نافع', sub: 'نص مصحف المدينة — عرض آية آية', file: 'editions/qalun.json' },
+  indopak: { id: 'indopak', name: 'مصحف الهندوباك', sub: 'خط نسخ شائع في جنوب آسيا — عرض آية آية', file: 'editions/indopak.json' },
+};
+
+const editionCache = new Map();
+
+export function currentRiwaya() {
+  const id = state && state.settings && state.settings.riwaya;
+  return EDITIONS[id] ? id : 'hafs';
+}
+
+export function riwayaName(id = currentRiwaya()) {
+  return (EDITIONS[id] || EDITIONS.hafs).name;
+}
+
+/** هل صفحات المصحف المدني متاحة للرواية الحالية؟ (الفهرس محسوب على حفص) */
+export function pagesAvailable() {
+  return currentRiwaya() === 'hafs';
+}
+
+/** تحميل نص رواية كامل (١١٤ سورة) — يُحمَّل مرة واحدة ويُحفظ في الذاكرة */
+export async function getEdition(id) {
+  if (id === 'hafs' || !EDITIONS[id]) return null;
+  if (editionCache.has(id)) return editionCache.get(id);
+  const p = fetch(new URL(EDITIONS[id].file, DATA))
+    .then((r) => {
+      if (!r.ok) throw new Error('تعذر تحميل نص الرواية');
+      return r.json();
+    })
+    .then((d) => {
+      editionCache.set(id, d);
+      return d;
+    });
+  editionCache.set(id, p);
+  return p;
+}
+
 export async function getSurah(n) {
   n = Number(n);
-  if (surahCache.has(n)) return surahCache.get(n);
+  const r = currentRiwaya();
+  const key = `${r}:${n}`;
+  if (surahCache.has(key)) return surahCache.get(key);
+  if (r === 'hafs') return getSurahHafs(n);
+  const base = await getSurahHafs(n);
+  let ed = null;
+  try { ed = await getEdition(r); } catch { ed = null; }
+  const texts = ed && ed.ch ? ed.ch[n - 1] || [] : [];
+  const merged = {
+    ...base,
+    riwaya: r,
+    ayahs: base.ayahs.map((a, i) => ({ ...a, t: texts[i] || a.t })),
+  };
+  surahCache.set(key, merged);
+  return merged;
+}
+
+async function getSurahHafs(n) {
+  n = Number(n);
+  const key = `hafs:${n}`;
+  if (surahCache.has(key)) return surahCache.get(key);
   const p = fetch(new URL(`${String(n).padStart(3, '0')}.json`, DATA))
     .then((r) => {
       if (!r.ok) throw new Error('تعذر تحميل السورة');
       return r.json();
     })
     .then((d) => {
-      surahCache.set(n, d);
+      surahCache.set(key, d);
       return d;
     });
-  surahCache.set(n, p);
+  surahCache.set(key, p);
   return p;
 }
 
@@ -132,6 +195,34 @@ export async function searchQuran(query, limit = 24) {
 
   // إثراء: أولوية للآيات التي تحتوي كل الكلمات
   return results.slice(0, limit);
+}
+
+/* ---------- صفحات المصحف المدني (٦٠٤) ---------- */
+let pagesPromise = null;
+
+export async function getPages() {
+  if (!pagesPromise) {
+    pagesPromise = fetch(new URL('pages.json', DATA))
+      .then((r) => {
+        if (!r.ok) throw new Error('تعذر تحميل فهرس الصفحات');
+        return r.json();
+      })
+      .then((d) => d.pages);
+  }
+  return pagesPromise;
+}
+
+/** رقم الصفحة التي تقع فيها آية معيّنة */
+export async function pageOf(s, a) {
+  const pages = await getPages();
+  s = Number(s);
+  a = Number(a) || 1;
+  for (const p of pages) {
+    for (const [ps, from, to] of p.r) {
+      if (ps === s && a >= from && a <= to) return p.p;
+    }
+  }
+  return 1;
 }
 
 /* ---------- القرّاء والتلاوات ---------- */
@@ -205,7 +296,7 @@ export function reciterName(id) {
 }
 
 /** روابط تلاوة سورة كاملة من mp3quran (احتياطي لبعض القراء) */
-export const AUDIO_NOTE = 'التلاوات آية بآية من everyayah.com، بدون أي مفاتيح.';
+export const AUDIO_NOTE = '';
 
 /* ---------- سور قصيرة شائعة ---------- */
 export const POPULAR_SURAHS = [1, 2, 3, 18, 19, 36, 55, 56, 67, 78, 112, 113, 114];
