@@ -79,6 +79,54 @@ export function pushAlarmCfg() {
   } catch { /* تجاهل */ }
 }
 
+export function canOverlay() {
+  const app = native();
+  if (!app || typeof app.canOverlay !== 'function') return false;
+  try { return !!app.canOverlay(); } catch { return false; }
+}
+
+export function openOverlaySettings() {
+  const app = native();
+  if (app && typeof app.openOverlaySettings === 'function') {
+    try { app.openOverlaySettings(); } catch { /* تجاهل */ }
+  }
+}
+
+export function overlayRunning() {
+  const app = native();
+  if (!app || typeof app.overlayRunning !== 'function') return false;
+  try { return !!app.overlayRunning(); } catch { return false; }
+}
+
+/** يشغّل/يوقف الذكر العائم فوق التطبيقات (أندرويد فقط). */
+export function setNativeOverlay(on, rateMinutes, texts, times) {
+  const app = native();
+  if (!app || typeof app.setOverlay !== 'function') return false;
+  try {
+    app.setOverlay(JSON.stringify({
+      on: !!on,
+      rate: Number(rateMinutes) || 120,
+      texts: JSON.stringify(texts || []),
+      times: JSON.stringify(times || []),
+    }));
+    return true;
+  } catch { return false; }
+}
+
+/** أوقات أذكار الصباح/المساء/النوم اللي المستخدم مفعّلها — عشان الشريط العائم يظهر فيها. */
+export function overlayTimes(adhkar) {
+  const KIND = { morning: 0, evening: 1, sleep: 2 };
+  const out = [];
+  for (const k of Object.keys(KIND)) {
+    const c = adhkar && adhkar[k];
+    if (!c || !c.on || !c.time) continue;
+    const [h, m] = String(c.time).split(':').map((n) => parseInt(n, 10));
+    if (Number.isNaN(h) || Number.isNaN(m)) continue;
+    out.push({ h, m, kind: KIND[k] });
+  }
+  return out;
+}
+
 export function canFullScreen() {
   const app = native();
   if (!app || typeof app.canFullScreen !== 'function') return true;

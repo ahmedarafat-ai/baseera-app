@@ -9,7 +9,8 @@ import { CITIES, METHODS, PRAYERS, cityById, methodById, prayerTimes, nextPrayer
 import { getReciters, currentRiwaya, riwayaName } from './quran.js';
 import { openMushafSettings } from './mushaf.js';
 import { openOfflineSheet } from './offline-ui.js';
-import { isNative, nativeStatus, testAdhan, testPre, testFajr, openExactSettings, openNotificationSettings, setNativePrefs, pushAlarmCfg, canFullScreen, openFullScreenSettings } from './native.js';
+import { isNative, nativeStatus, testAdhan, testPre, testFajr, openExactSettings, openNotificationSettings, setNativePrefs, pushAlarmCfg, canFullScreen, openFullScreenSettings, canOverlay, openOverlaySettings, setNativeOverlay, overlayTimes } from './native.js';
+import { FLOAT_DHIKR, FLOAT_EVERY } from './dhikr.js';
 import { ADHAN_LOOKS, adhanLook, showAdhanScreen } from './adhan-screen.js';
 import { go, refresh } from './router.js';
 import { esc, icon, ar, toast, h, sheet, fmtTime, fmtDuration, buzz } from './ui.js';
@@ -241,7 +242,8 @@ export async function renderPrayer(el) {
             </div>
           </div>
           <p class="tiny muted" style="margin-top:10px;line-height:1.7">
-            الفقاعة العائمة تظهر داخل بصيرة فقط، لا فوق التطبيقات الأخرى. التنبيهات اليومية تعمل والتطبيق مفتوح. ربط الساعات الذكية غير مدعوم.
+            ${isNative() ? 'الذكر العائم شريط صغير فوق أي تطبيق على الجهاز — مش ثابت على طول: يظهر ٣ دقايق ويختفي لوحده، ويرجع تاني حسب المعدل اللي تحت، وكمان في أوقات أذكار الصباح/المساء/النوم اللي فوق. اسحبه لأي حافة، اضغطه يفتح الأذكار، اسحب لتحت أو اضغط مطوّل يقفله. بيظهر بعد فتح قفل الشاشة (أندرويد مايسمحش لأي برنامج يرسم فوق شاشة القفل نفسها). ويحتاج صلاحية «العرض فوق التطبيقات».' : 'في المتصفح تظهر الفقاعة داخل بصيرة فقط؛ في تطبيق أندرويد تظهر فوق كل التطبيقات.'}
+            التنبيهات اليومية تعمل والتطبيق مفتوح. ربط الساعات الذكية غير مدعوم.
           </p>`; })()}
         </div>
 
@@ -306,25 +308,43 @@ export async function renderPrayer(el) {
     el.querySelectorAll('[data-adh]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.adh;
       const c = adhkarCfg();
-      setAdhkar({ [k]: !c[k] });
-      b.classList.toggle('on', !c[k]);
-      toast(!c[k] ? 'تم التفعيل' : 'تم الإيقاف');
+      const next = !c[k];
+      if (k === 'float' && isNative()) {
+        if (next && !canOverlay()) {
+          openOverlaySettings();
+          toast('اسمح بـ«العرض فوق التطبيقات» ثم شغّل الذكر العائم', 4000);
+          return;
+        }
+        const rate = FLOAT_EVERY[c.rate] || 120;
+        setNativeOverlay(next, rate, FLOAT_DHIKR, overlayTimes(c));
+        setAdhkar({ float: next });
+        b.classList.toggle('on', next);
+        toast(next ? 'الذكر العائم شغّال فوق التطبيقات' : 'تم إيقاف الذكر العائم', 3000);
+        return;
+      }
+      setAdhkar({ [k]: next });
+      b.classList.toggle('on', next);
+      toast(next ? 'تم التفعيل' : 'تم الإيقاف');
     }));
     el.querySelectorAll('[data-adh-on]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.adhOn;
       const c = adhkarCfg();
       setAdhkar({ [k]: { ...c[k], on: !c[k].on } });
       b.classList.toggle('on', !c[k].on);
+      if (isNative() && adhkarCfg().float) setNativeOverlay(true, FLOAT_EVERY[adhkarCfg().rate] || 120, FLOAT_DHIKR, overlayTimes(adhkarCfg()));
     }));
     el.querySelectorAll('[data-adh-time]').forEach((inp) => inp.addEventListener('change', () => {
       const k = inp.dataset.adhTime;
       const c = adhkarCfg();
       setAdhkar({ [k]: { ...c[k], time: inp.value || c[k].time } });
+      if (isNative() && adhkarCfg().float) setNativeOverlay(true, FLOAT_EVERY[adhkarCfg().rate] || 120, FLOAT_DHIKR, overlayTimes(adhkarCfg()));
       toast('تم حفظ وقت ' + (k === 'morning' ? 'الصباح' : k === 'evening' ? 'المساء' : 'النوم'));
     }));
     el.querySelectorAll('[data-adh-rate]').forEach((b) => b.addEventListener('click', () => {
       setAdhkar({ rate: b.dataset.adhRate });
       el.querySelectorAll('[data-adh-rate]').forEach((x) => x.classList.toggle('on', x === b));
+      const c = adhkarCfg();
+      if (isNative() && c.float) setNativeOverlay(true, FLOAT_EVERY[c.rate] || 120, FLOAT_DHIKR, overlayTimes(c));
     }));
   }
 
@@ -1397,6 +1417,7 @@ export function renderAbout(el) {
           <li>تسجيلات الأذان: archive.org</li>
           <li>أسماء الله الحسنى: رواية الترمذي</li>
           <li>الخلفيات: مرسومة داخل التطبيق (حرة الاستخدام)</li>
+          <li>فيديو خلفية شاشة الأذان: «Kaaba at Night» — Wikimedia Commons، رخصة CC BY 3.0، تصوير Swati</li>
           <li>الخطوط: Amiri و Cairo (رخصة مفتوحة)</li>
           <li>ترميز الفيديو: mp4-muxer (MIT)</li>
         </ul>

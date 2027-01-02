@@ -1,8 +1,8 @@
 /* mushaf.js — وضع الصفحات: صفحة كاملة من المصحف المدني (٦٠٤ صفحات) مع تحديد الآيات على الصفحة */
 
 import { state, setLastRead, setLastPage, setSetting, touchStreak } from './store.js';
-import { getSurah, getPages, pageOf, audioUrlSync, altAudioUrl, reciterName, EDITIONS, currentRiwaya, pagesAvailable, riwayaName } from './quran.js';
-import { go } from './router.js';
+import { getSurah, getPages, getIndex, pageOf, audioUrlSync, altAudioUrl, reciterName, EDITIONS, currentRiwaya, pagesAvailable, riwayaName } from './quran.js';
+import { go, q } from './router.js';
 import { cachedUrl, ensureUrl } from './offline-audio.js';
 import { READ_BGS, READ_FONTS } from './reader.js';
 import { esc, icon, ar, toast, copy, buzz, h, sheet } from './ui.js';
@@ -106,6 +106,18 @@ export async function renderMushaf(el, pageParam) {
 
   const firstJuz = page.meta.j;
   const sel = { anchor: null, mode: 'ayah', count: 1 };
+  {
+    const rs = Number(q('rs')) || 0;
+    const ra = Number(q('ra')) || 0;
+    const es = Number(q('es')) || 0;
+    const ea = Number(q('ea')) || 0;
+    if (rs && es) {
+      sel.mode = 'range';
+      sel.rs = rs; sel.ra = ra || 1; sel.es = es; sel.ea = ea || 1;
+      sel.anchor = { s: rs, a: ra || 1 };
+      sel.label = q('lbl') || '';
+    }
+  }
 
   const bgKey = READ_BGS[state.settings.readBg] ? state.settings.readBg : 'paper';
   const fontKey = READ_FONTS[state.settings.readFont] ? state.settings.readFont : 'amiri';
@@ -118,6 +130,7 @@ export async function renderMushaf(el, pageParam) {
           <span class="tiny muted ellipsis" data-sub>${page.names.map((n) => `سورة ${esc(n)}`).join(' • ')} — الجزء ${ar(firstJuz)}</span>
         </div>
         <button class="icon-btn" data-edition title="طبعة المصحف">${icon('layers')}</button>
+        <button class="icon-btn" data-range title="نطاق التحديد">${icon('book')}</button>
         <button class="icon-btn" data-jump title="انتقل إلى صفحة">${icon('grid')}</button>
         <button class="icon-btn" data-ayahmode title="قراءة الآيات بالتفسير">${icon('book-open')}</button>
       </div>
@@ -182,7 +195,33 @@ export async function renderMushaf(el, pageParam) {
     return [ai, Math.min(n - 1, ai + sel.count - 1)];
   }
 
+  function inRange(s, a) {
+    if (sel.mode !== 'range') return false;
+    const afterStart = s > sel.rs || (s === sel.rs && a >= sel.ra);
+    const beforeEnd = s < sel.es || (s === sel.es && a <= sel.ea);
+    return afterStart && beforeEnd;
+  }
+
   function paint() {
+    if (sel.mode === 'range') {
+      const nodes = bodyEl.querySelectorAll('.mp-ayah');
+      let first = -1;
+      let last = -1;
+      nodes.forEach((n, i) => {
+        const on = inRange(Number(n.dataset.s), Number(n.dataset.a));
+        n.classList.toggle('on', on);
+        if (on && first < 0) first = i;
+        if (on) last = i;
+        n.classList.toggle('edge-s', on && i === first);
+        n.classList.toggle('edge-e', on && i === last);
+      });
+      infoEl.textContent = sel.label || 'نطاق محدد';
+      clearBtn.hidden = false;
+      selbar.classList.add('has-sel');
+      el.querySelectorAll('.mp-chips .chip').forEach((c) => c.classList.remove('on'));
+      acts.classList.remove('dim');
+      return [];
+    }
     const [from, to] = range();
     const nodes = bodyEl.querySelectorAll('.mp-ayah');
     nodes.forEach((node, i) => {
@@ -272,10 +311,29 @@ export async function renderMushaf(el, pageParam) {
     step();
   }
 
+  async function rangeAyahs(rs, ra, es, ea) {
+    const out = [];
+    for (let s = rs; s <= es; s++) {
+      const su = await getSurah(s);
+      const from = s === rs ? ra : 1;
+      const to = s === es ? ea : su.ayahs.length;
+      su.ayahs.filter((x) => x.n >= from && x.n <= to).forEach((x) => {
+        out.push({ s, a: x.n, n: x.n, t: x.t, name: su.name });
+      });
+    }
+    return out;
+  }
+
+  async function currentList() {
+    if (sel.mode === 'range') return rangeAyahs(sel.rs, sel.ra, sel.es, sel.ea);
+    return paint();
+  }
+
   acts.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
-    const list = paint();
+    const list = await currentList();
+    if (!list.length) { toast('اختر آية أولاً'); return; }
     const act = btn.dataset.act;
     if (act === 'play') {
       playList(list);
@@ -324,6 +382,128 @@ export async function renderMushaf(el, pageParam) {
     if (dx < 0 && p < TOTAL) go(`#/mushaf/${p + 1}`);
     else if (dx > 0 && p > 1) go(`#/mushaf/${p - 1}`);
   });
+
+  /* ---------- نطاق التحديد ---------- */
+  async function openRange() {
+    const idx = await getPages();
+    const surahNames = (await getIndex()).map((x) => x.name);
+    const firstPageOfJuz = {};
+    const firstPageOfHizb = {};
+    let lj = 0;
+    let lh = 0;
+    for (const pg of idx) {
+      if (pg.j !== lj) { firstPageOfJuz[pg.j] = pg.p; lj = pg.j; }
+      const hz = Math.ceil(pg.h / 4);
+      if (hz !== lh) { firstPageOfHizb[hz] = pg.p; lh = hz; }
+    }
+    const state2 = { mode: 'page', page: 1, juz: 1, hizb: 1, surah: 1, from: 1, to: 1, single: 1, cs: 1, ca: 1, ce: 1, cb: 7 };
+    const body = h(`<div class="col" style="gap:12px">
+      <div class="field">
+        <label>نطاق التحديد</label>
+        <div class="row wrap-gap" style="gap:6px">
+          ${[['single', 'آية واحدة'], ['range', 'من آية إلى آية'], ['custom', 'مخصص'], ['surah', 'سورة كاملة'], ['page', 'صفحة'], ['hizb', 'حزب'], ['juz', 'جزء'], ['all', 'القرآن كامل']]
+            .map(([k, l]) => `<button class="chip ${k === 'page' ? 'on' : ''}" data-rm="${k}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <div data-rbody></div>
+      <button class="btn btn-primary btn-block" data-rok>اذهب إلى النطاق</button>
+    </div>`);
+    const sh = sheet('نطاق التحديد في المصحف', body);
+    const rbody = body.querySelector('[data-rbody]');
+    const draw = () => {
+      const m = state2.mode;
+      if (m === 'page') {
+        rbody.innerHTML = `<div class="field"><label>رقم الصفحة (١ – ٦٠٤)</label><input class="input" type="number" min="1" max="604" data-v="page" value="${state2.page}"></div>`;
+      } else if (m === 'juz') {
+        rbody.innerHTML = `<div class="field"><label>رقم الجزء (١ – ٣٠)</label><input class="input" type="number" min="1" max="30" data-v="juz" value="${state2.juz}"></div>`;
+      } else if (m === 'hizb') {
+        rbody.innerHTML = `<div class="field"><label>رقم الحزب (١ – ٦٠)</label><input class="input" type="number" min="1" max="60" data-v="hizb" value="${state2.hizb}"></div>`;
+      } else if (m === 'surah') {
+        rbody.innerHTML = `<div class="field"><label>السورة</label><div class="select-wrap"><select class="select" data-v="surah"></select></div></div>`;
+        const selEl = rbody.querySelector('select');
+        selEl.innerHTML = Array.from({ length: 114 }, (_, i) => `<option value="${i + 1}" ${state2.surah === i + 1 ? 'selected' : ''}>${i + 1}. ${surahNames[i] || ''}</option>`).join('');
+      } else if (m === 'single' || m === 'range') {
+        rbody.innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap">
+          <div class="field grow" style="min-width:140px"><label>السورة</label>
+            <div class="select-wrap"><select class="select" data-v="surah">${Array.from({ length: 114 }, (_, i) => `<option value="${i + 1}" ${state2.surah === i + 1 ? 'selected' : ''}>${i + 1}. ${surahNames[i] || ''}</option>`).join('')}</select></div>
+          </div>
+          <div class="field" style="width:96px"><label>${m === 'single' ? 'الآية' : 'من آية'}</label><input class="input" type="number" min="1" data-v="from" value="${state2.from}"></div>
+          ${m === 'range' ? `<div class="field" style="width:96px"><label>إلى آية</label><input class="input" type="number" min="1" data-v="to" value="${state2.to}"></div>` : ''}
+        </div>`;
+      } else if (m === 'custom') {
+        const opts = (sel2) => Array.from({ length: 114 }, (_, i) => `<option value="${i + 1}" ${sel2 === i + 1 ? 'selected' : ''}>${i + 1}. ${surahNames[i] || ''}</option>`).join('');
+        rbody.innerHTML = `<div class="col" style="gap:10px">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <div class="field grow" style="min-width:130px"><label>تحديد البداية — سورة</label>
+              <div class="select-wrap"><select class="select" data-v="cs">${opts(state2.cs)}</select></div></div>
+            <div class="field" style="width:92px"><label>آية</label><input class="input" type="number" min="1" data-v="ca" value="${state2.ca}"></div>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <div class="field grow" style="min-width:130px"><label>تحديد النهاية — سورة</label>
+              <div class="select-wrap"><select class="select" data-v="ce">${opts(state2.ce)}</select></div></div>
+            <div class="field" style="width:92px"><label>آية</label><input class="input" type="number" min="1" data-v="cb" value="${state2.cb}"></div>
+          </div>
+        </div>`;
+      } else {
+        rbody.innerHTML = `<p class="small muted" style="line-height:1.8">يبدأ من الفاتحة آية ١ وينتهي بالناس آية ٦ — التحديد كامل، والاستماع أو النسخ سيأخذ وقتاً طويلاً.</p>`;
+      }
+      rbody.querySelectorAll('[data-v]').forEach((inp) => inp.addEventListener('change', () => {
+        const k = inp.dataset.v;
+        state2[k] = k === 'surah' ? Number(inp.value) : Math.max(1, Number(inp.value) || 1);
+      }));
+    };
+    draw();
+    body.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => {
+      state2.mode = b.dataset.rm;
+      body.querySelectorAll('[data-rm]').forEach((x) => x.classList.toggle('on', x === b));
+      draw();
+    }));
+    body.querySelector('[data-rok]').addEventListener('click', async () => {
+      sh.close();
+      const m = state2.mode;
+      let target = 1;
+      let qs = '';
+      if (m === 'page') {
+        target = Math.min(604, Math.max(1, state2.page));
+      } else if (m === 'juz') {
+        target = firstPageOfJuz[Math.min(30, Math.max(1, state2.juz))] || 1;
+      } else if (m === 'hizb') {
+        target = firstPageOfHizb[Math.min(60, Math.max(1, state2.hizb))] || 1;
+      } else if (m === 'surah') {
+        const su = await getSurah(state2.surah);
+        target = pageOf(state2.surah, 1);
+        qs = `?rs=${state2.surah}&ra=1&es=${state2.surah}&ea=${su.ayahs.length}&lbl=${encodeURIComponent('سورة ' + su.name)}`;
+      } else if (m === 'single') {
+        const su = await getSurah(state2.surah);
+        const a = Math.min(su.ayahs.length, Math.max(1, state2.from));
+        target = pageOf(state2.surah, a);
+        qs = `?rs=${state2.surah}&ra=${a}&es=${state2.surah}&ea=${a}&lbl=${encodeURIComponent(su.name + ' ' + ar(a))}`;
+      } else if (m === 'range') {
+        const su = await getSurah(state2.surah);
+        const a = Math.min(su.ayahs.length, Math.max(1, state2.from));
+        const b = Math.min(su.ayahs.length, Math.max(a, state2.to));
+        target = pageOf(state2.surah, a);
+        qs = `?rs=${state2.surah}&ra=${a}&es=${state2.surah}&ea=${b}&lbl=${encodeURIComponent(su.name + ' ' + ar(a) + '–' + ar(b))}`;
+      } else if (m === 'custom') {
+        const cs = Math.min(state2.cs, state2.ce);
+        const ce = Math.max(state2.cs, state2.ce);
+        const sFrom = state2.cs, sTo = state2.ce;
+        const su1 = await getSurah(sFrom);
+        const su2 = await getSurah(sTo);
+        const a = Math.min(su1.ayahs.length, Math.max(1, state2.ca));
+        const b = Math.min(su2.ayahs.length, Math.max(1, state2.cb));
+        target = pageOf(sFrom, a);
+        const lbl = sFrom === sTo ? `${su1.name} ${ar(a)}–${ar(b)}` : `من ${su1.name} ${ar(a)} إلى ${su2.name} ${ar(b)}`;
+        qs = `?rs=${sFrom}&ra=${a}&es=${sTo}&ea=${b}&lbl=${encodeURIComponent(lbl)}`;
+      } else {
+        target = 1;
+        qs = `?rs=1&ra=1&es=114&ea=6&lbl=${encodeURIComponent('القرآن كامل')}`;
+      }
+      go(`#/mushaf/${target}${qs}`);
+    });
+  }
+
+  el.querySelector('[data-range]').addEventListener('click', openRange);
 
   /* ---------- الانتقال إلى صفحة ---------- */
   async function openJump() {

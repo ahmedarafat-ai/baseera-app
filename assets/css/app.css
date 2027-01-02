@@ -1302,9 +1302,9 @@ html[data-theme='dark'] {
 }
 .ad-mid { position: relative; z-index: 2; text-align: center; display: grid; gap: 14px; justify-items: center; }
 .ad-verse {
-  font-family: var(--font-quran, 'Amiri', serif); font-size: clamp(24px, 8vw, 34px);
-  line-height: 1.9; color: var(--ad-accent); max-width: 92%;
-  text-shadow: 0 2px 18px rgba(0,0,0,.35);
+  font-family: var(--font-quran, 'Amiri', serif); font-size: clamp(30px, 10vw, 44px);
+  line-height: 1.8; color: var(--ad-accent); max-width: 94%;
+  text-shadow: 0 3px 22px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5);
 }
 .ad-ring {
   width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
@@ -1416,3 +1416,27 @@ html[data-theme='dark'] {
 }
 .perm-tick.ok { background: var(--accent, #0e5b45); border-color: var(--accent, #0e5b45); color: #fff; }
 .pill.ok { background: color-mix(in srgb, var(--accent, #0e5b45) 14%, transparent); color: var(--accent, #0e5b45); }
+
+/* ---------- خلفية فيديو شاشة الأذان ---------- */
+.ad-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 34% center;
+  filter: saturate(.92) brightness(.62);
+  z-index: 0;
+}
+.ad-veil {
+  position: absolute; inset: 0; z-index: 1;
+  background:
+    radial-gradient(120% 70% at 50% 20%, rgba(3,14,10,.25) 0%, rgba(3,14,10,.72) 60%, rgba(3,14,10,.92) 100%),
+    linear-gradient(180deg, rgba(2,10,7,.55) 0%, rgba(2,10,7,.15) 40%, rgba(2,10,7,.85) 100%);
+}
+.ad-top, .ad-mid, .ad-bot, .ad-sky { z-index: 2; }
+.ad-verse {
+  opacity: 0; transform: translateY(8px) scale(.98);
+  transition: opacity .45s ease, transform .45s ease;
+  min-height: 1.9em;
+}
+.ad-verse.on { opacity: 1; transform: none; }
+
+/* عنصر مخفي فعلياً حتى لو عنده display من كلاس */
+[hidden] { display: none !important; }

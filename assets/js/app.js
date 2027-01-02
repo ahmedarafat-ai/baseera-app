@@ -29,6 +29,8 @@ import { renderTasmee3 } from './tasmee3.js';
 import { renderFasting } from './fasting.js';
 import { renderTeachList, renderTeachTopic } from './teach.js';
 import { adhkarCfg } from './settings.js';
+import { FLOAT_DHIKR, FLOAT_EVERY } from './dhikr.js';
+import { overlayRunning } from './native.js';
 import { renderPermissions } from './permissions.js';
 import { showAdhanScreen, renderAdhanRoute, adhanScreenOpen } from './adhan-screen.js';
 
@@ -668,16 +670,6 @@ async function tickNotifications() {
 }
 
 /* ---------- أذكار: تنبيهات يومية وأذكار عائمة ---------- */
-const FLOAT_DHIKR = [
-  'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيم',
-  'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ',
-  'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّد',
-  'أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ',
-  'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ',
-  'سُبْحَانَ اللهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللهُ وَاللهُ أَكْبَر',
-  'حَسْبِيَ اللهُ وَنِعْمَ الْوَكِيل',
-];
-const FLOAT_EVERY = { high: 30, mid: 60, low: 120, rare: 240 };
 let lastAdhkarKey = {};
 let lastFloatAt = 0;
 
@@ -688,6 +680,7 @@ let bubbleTimer = 0;
 /** الفقاعة العائمة: تظهر داخل التطبيق، تذكّرك بالذكر، والضغط عليها يفتح الأذكار */
 function mountDhikrBubble() {
   const cfg = adhkarCfg();
+  if (overlayRunning()) { if (bubbleEl) { bubbleEl.remove(); bubbleEl = null; } clearInterval(bubbleTimer); return; }
   if (!cfg.float) {
     if (bubbleEl) { bubbleEl.remove(); bubbleEl = null; }
     clearInterval(bubbleTimer);
@@ -758,6 +751,7 @@ function playAdhanNow(prayerId) {
   showAdhanScreen({
     name: p ? p.name : 'الصلاة',
     timeText: fmtTime(new Date()),
+    adhanId: settingsScreens.adhanFor(prayerId).adhanId || state.settings.adhanId,
     iqamaMinutes: settingsScreens.adhanFor(prayerId).iqama || 0,
     onStop: () => { try { document.getElementById('audio').pause(); } catch { /* تجاهل */ } },
   });

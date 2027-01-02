@@ -1,6 +1,6 @@
 /* sw.js — عامل الخدمة: تشغيل بدون إنترنت لملفات التطبيق وبيانات المصحف */
 
-const VERSION = 'baseera-v2.12.2';
+const VERSION = 'baseera-v2.14.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 
@@ -51,6 +51,9 @@ const SHELL_FILES = [
   'assets/js/adhan-screen.js',
   'assets/js/teach.js',
   'assets/js/permissions.js',
+  'assets/js/dhikr.js',
+  'assets/media/adhan-kaaba.mp4',
+  'assets/media/adhan-kaaba-poster.jpg',
   'assets/vendor/mp4-muxer.mjs',
   'assets/fonts/cairo-arabic.woff2',
   'assets/fonts/cairo-latin.woff2',
@@ -87,6 +90,7 @@ const DATA_FILES = [
   'data/kb.json',
   'data/reciters.json',
   'data/adhan.json',
+  'data/adhan-timing.json',
   'data/names.json',
   'data/library/index.json',
   'data/library/nawawi.json',
@@ -141,8 +145,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       try {
         const net = await fetch(req);
-        const cache = await caches.open(SHELL);
-        cache.put(abs('index.html'), net.clone());
+        const type = (net.headers.get('content-type') || '').toLowerCase();
+        // لا نخزّن إلا صفحة HTML حقيقية — وإلا حفظنا ملف APK أو صفحة خطأ مكان التطبيق
+        if (net.ok && type.includes('text/html')) {
+          const cache = await caches.open(SHELL);
+          cache.put(abs('index.html'), net.clone());
+        }
         return net;
       } catch {
         const cache = await caches.open(SHELL);
@@ -154,6 +162,9 @@ self.addEventListener('fetch', (event) => {
 
   // التلاوات والأذان: تمرّ للشبكة مباشرة (المتصفح يتعامل مع النطاق والتحميل الجزئي)
   if (url.origin !== location.origin) return;
+
+  // ملفات التنزيل (الأبلكيشن): لا تُخزَّن ولا تُقدَّم من الكاش — دايماً من الشبكة
+  if (/\.apk$/i.test(url.pathname) || url.pathname.includes('/download/')) return;
 
   // ملفات التطبيق والبيانات: من الكاش مع تحديث في الخلفية
   if (url.origin === location.origin) {

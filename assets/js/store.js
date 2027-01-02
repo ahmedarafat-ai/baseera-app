@@ -18,7 +18,7 @@ const DEFAULTS = {
     pageSize: 24,
     riwaya: 'hafs',
     readBg: 'paper',
-    adhanLook: 'layl',
+    adhanLook: 'kaaba',
     adhkarCfg: null,
     readFont: 'amiri',
     tafsirOn: true,

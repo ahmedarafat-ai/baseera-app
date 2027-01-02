@@ -229,6 +229,18 @@ async function partsFor(p) {
     return out;
   };
   if (p.mode === 'single' || p.mode === 'range') return [{ s: p.s, a: p.a, b: p.mode === 'single' ? p.a : p.b }];
+  if (p.mode === 'custom') {
+    const out = [];
+    const cs = Math.min(p.cs, p.ce);
+    const ce = Math.max(p.cs, p.ce);
+    for (let s2 = cs; s2 <= ce; s2++) {
+      const su = await getSurah(s2);
+      const from = s2 === p.cs ? p.ca : 1;
+      const to = s2 === p.ce ? p.cb : su.ayahs.length;
+      if (to >= from) out.push({ s: s2, a: from, b: to });
+    }
+    return out.length ? out : [{ s: p.s, a: p.a, b: p.b }];
+  }
   if (p.mode === 'surah') return [{ s: p.s, a: 1, b: 0 }];
   if (p.mode === 'page') {
     const pg = pages.find((x) => x.p === Number(p.target));
@@ -254,8 +266,12 @@ export async function renderStudio(el, params) {
     rep: Math.min(10, Math.max(1, Number(params.get('rep')) || Number(state.settings.repeat) || 1)),
     mode: params.get('mode') || 'range',
     target: Number(params.get('target')) || 0,
+    cs: Number(params.get('cs')) || 1,
+    ca: Number(params.get('ca')) || 1,
+    ce: Number(params.get('ce')) || 1,
+    cb: Number(params.get('cb')) || 7,
   };
-  if (!['single', 'range', 'surah', 'page', 'hizb', 'juz', 'all'].includes(p.mode)) p.mode = 'range';
+  if (!['single', 'range', 'custom', 'surah', 'page', 'hizb', 'juz', 'all'].includes(p.mode)) p.mode = 'range';
   if (!recs.reciters.some((x) => x.id === p.r)) p.r = recs.default;
 
   let surah = await getSurah(p.s);
@@ -290,7 +306,7 @@ export async function renderStudio(el, params) {
         <div class="field">
           <label>نطاق التحديد</label>
           <div class="row wrap-gap" style="gap:6px">
-            ${[['single', 'آية واحدة'], ['range', 'من آية إلى آية'], ['surah', 'سورة كاملة'], ['page', 'صفحة'], ['hizb', 'حزب'], ['juz', 'جزء'], ['all', 'القرآن كامل']]
+            ${[['single', 'آية واحدة'], ['range', 'من آية إلى آية'], ['custom', 'مخصص'], ['surah', 'سورة كاملة'], ['page', 'صفحة'], ['hizb', 'حزب'], ['juz', 'جزء'], ['all', 'القرآن كامل']]
               .map(([k, l]) => `<button class="chip ${p.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}
           </div>
         </div>
@@ -314,6 +330,24 @@ export async function renderStudio(el, params) {
           <div class="field" style="width:96px" data-to-wrap ${p.mode === 'single' ? 'hidden' : ''}>
             <label>إلى آية</label>
             <input class="input" type="number" min="1" data-to value="${p.b}">
+          </div>
+        </div>
+        <div class="col" data-custom-wrap ${p.mode === 'custom' ? '' : 'hidden'} style="gap:10px;margin-top:12px">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <div class="field grow" style="min-width:130px"><label>تحديد البداية — سورة</label>
+              <div class="select-wrap"><select class="select" data-cs>
+                ${idx.map((s2) => `<option value="${s2.n}" ${s2.n === p.cs ? 'selected' : ''}>${s2.n}. ${esc(s2.name)}</option>`).join('')}
+              </select></div>
+            </div>
+            <div class="field" style="width:92px"><label>آية</label><input class="input" type="number" min="1" data-ca value="${p.ca}"></div>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <div class="field grow" style="min-width:130px"><label>تحديد النهاية — سورة</label>
+              <div class="select-wrap"><select class="select" data-ce>
+                ${idx.map((s2) => `<option value="${s2.n}" ${s2.n === p.ce ? 'selected' : ''}>${s2.n}. ${esc(s2.name)}</option>`).join('')}
+              </select></div>
+            </div>
+            <div class="field" style="width:92px"><label>آية</label><input class="input" type="number" min="1" data-cb value="${p.cb}"></div>
           </div>
         </div>
         <p class="tiny muted" data-range-hint style="margin-top:8px"></p>
@@ -409,6 +443,7 @@ export async function renderStudio(el, params) {
     if (p.mode === 'hizb') return `الحزب ${p.target || 1}`;
     if (p.mode === 'juz') return `الجزء ${p.target || 1}`;
     if (p.mode === 'all') return 'القرآن كامل';
+    if (p.mode === 'custom') return `من ${p.cs}:${p.ca} إلى ${p.ce}:${p.cb}`;
     if (p.mode === 'surah') return `سورة ${surah.name}`;
     if (p.a === p.b) return `الآية ${p.a}`;
     return `الآيات ${p.a}–${p.b}`;
@@ -473,7 +508,7 @@ export async function renderStudio(el, params) {
 
   function syncUrl() {
     const url = new URL(location.href);
-    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}&mode=${p.mode}&target=${p.target || 0}`;
+    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}&mode=${p.mode}&target=${p.target || 0}&cs=${p.cs}&ca=${p.ca}&ce=${p.ce}&cb=${p.cb}`;
     history.replaceState(null, '', url);
   }
 
@@ -599,7 +634,7 @@ export async function renderStudio(el, params) {
   let lastFile = null;
   const shareLink = () => {
     const url = new URL(location.href);
-    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}&mode=${p.mode}&target=${p.target || 0}`;
+    url.hash = `#/studio?s=${p.s}&a=${p.a}&b=${p.b}&r=${encodeURIComponent(p.r)}&bg=${p.bg}&rep=${p.rep}&mode=${p.mode}&target=${p.target || 0}&cs=${p.cs}&ca=${p.ca}&ce=${p.ce}&cb=${p.cb}`;
     return url.href;
   };
 
@@ -641,7 +676,19 @@ export async function renderStudio(el, params) {
       tInp.value = p.target;
     }
     el.querySelector('[data-range-row]').hidden = !['single', 'range'].includes(p.mode);
+    const cw = el.querySelector('[data-custom-wrap]');
+    if (cw) cw.hidden = p.mode !== 'custom';
     el.querySelector('[data-to-wrap]').hidden = p.mode === 'single';
+    syncUrl();
+    await refreshList();
+  }));
+  ['cs', 'ce'].forEach((k) => el.querySelector(`[data-${k}]`)?.addEventListener('change', async (e) => {
+    p[k] = Number(e.target.value) || 1;
+    syncUrl();
+    await refreshList();
+  }));
+  ['ca', 'cb'].forEach((k) => el.querySelector(`[data-${k}]`)?.addEventListener('change', async (e) => {
+    p[k] = Math.max(1, Number(e.target.value) || 1);
     syncUrl();
     await refreshList();
   }));
